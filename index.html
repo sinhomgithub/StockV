@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AllStock 2.0.0</title>
+    <title>AllStock 1.0.0</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -24,28 +24,20 @@
     <table width="100%" border="0">
         <tr>
             <td style="width:1px;" valign="top" >
-                <select id="dataSourceSelect" style="height:2.2rem;" onchange="dataSourceSelect_OnChange();">
+                <select id="dataSourceSelect" style="height:2.2rem;" onchange="dataSourceSelect_OnChange();" >
                     <option value="TwStock">TwStock</option>
                     <option value="StockQ">StockQ</option>
-                    <option value="YahooStock">YahooStock</option>
-                    <option value="YahooFinance"">YahooFinance</option>
                 </select>
             </td>
             <td valign="top" style="width:99%;">
                 <input type="text" id="twStockTextBox" value="t00,2330,0050,00631L" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;"
                        placeholder="請輸入您要讀取的 Stock 清單, 不同 Stock 代碼請用逗號分隔. (Ex: t00,2330,0050,00631L)" />
-                <input type="text" id="stockQTextBox" value="美元/台幣,道瓊工業,黃金" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"
+                <input type="text" id="stockQTextBox" value="美元/台幣,道瓊工業,黃金"  style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"
                        placeholder="請輸入您要讀取的 Stock 清單, 不同 StockQ 代碼請用逗號分隔. (Ex: 美元/台幣,道瓊工業,黃金)" />
-                <input type="text" id="yahooStockTextBox" value="/future/WTX&,/quote/BTC-USD" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"
-                       placeholder="請輸入您要讀取的 Yahoo 商品, 將 URL 後面兩個字段輸入, 不同商品代碼請用逗號分隔. (Ex: /future/WTX&,/quote/BTC-USD)" />
-                <input type="text" id="yahooFinanceTextBox" value="AAPL,TSM" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"
-                       placeholder="請輸入您要讀取的 Yahoo 商品, 不同商品代碼請用逗號分隔. (Ex: AAPL,TSM)" />
             </td>
-            <td style="width:1.0rem;">
-                <a href="https://tw.stock.yahoo.com/" target="_blank" id="twStockLink">TwStock</a>
-                <a href="https://www.stockq.org/" target="_blank" id="stockQLink" style="display:none;">StockQ</a>
-                <a href="https://tw.stock.yahoo.com/quote/BTC-USD" target="_blank" id="yahooStockLink" style="display:none;">YahooStock</a>
-                <a href="https://finance.yahoo.com/" target="_blank" id="yahooFinanceLink" style="display:none;">YahooFinance</a>                
+            <td style="width:1.0rem;" >
+                <a href="https://tw.stock.yahoo.com/" target="_blank" id="twStockLink">YahooStock</a>
+                <a href="https://www.stockq.org/" target="_blank" id="stockQLink" style="display:none;" >StockQ</a>
             </td>
         </tr>
     </table>
@@ -64,8 +56,11 @@
             </td>
             <td valign="middle">
                 <select id="updateTickSelect" style="font-size:1.0rem;" onchange="updateTickSelect_OnChange();">
-                    <option value="0">不自動更新</option>                    
-                    <option value="120">2 分鐘</option>
+                    <option value="0">不自動更新</option>
+                    <option value="30">30 秒</option>
+                    <option value="60">60 秒</option>
+                    <option value="90">90 秒</option>
+                    <option value="120">120 秒</option>
                     <option value="180">3 分鐘</option>
                     <option value="240">4 分鐘</option>
                     <option value="300">5 分鐘</option>
@@ -121,37 +116,23 @@
     </script>
 
     <script>
-        function dataSourceSelect_OnChange() {            
-            $("#twStockTextBox").css("display", "none");
-            $("#twStockLink").css("display", "none");
+        function dataSourceSelect_OnChange() {
+            var dataSourceSelect = document.getElementById('dataSourceSelect');
+            if (dataSourceSelect.value == 'StockQ') {
+                document.getElementById('twStockTextBox').style.display = 'none';
+                document.getElementById('twStockLink').style.display = 'none';
 
-            $("#stockQTextBox").css("display", "none");
-            $("#stockQLink").css("display", "none");
-
-            $("#yahooStockTextBox").css("display", "none");
-            $("#yahooStockLink").css("display", "none");
-
-            $("#yahooFinanceTextBox").css("display", "none");
-            $("#yahooFinanceLink").css("display", "none");
-
-            switch ($("#dataSourceSelect").val()) {
-                case "TwStock":
-                    $("#twStockTextBox").css("display", "");
-                    $("#twStockLink").css("display", "");
-                    break;
-                case "StockQ":
-                    $("#stockQTextBox").css("display", "");
-                    $("#stockQLink").css("display", "");
-                    break;
-                case "YahooStock":
-                    $("#yahooStockTextBox").css("display", "");
-                    $("#yahooStockLink").css("display", "");
-                    break;
-                case "YahooFinance":
-                    $("#yahooFinanceTextBox").css("display", "");
-                    $("#yahooFinanceLink").css("display", "");
-                    break;
+                document.getElementById('stockQTextBox').style.display = '';
+                document.getElementById('stockQLink').style.display = '';
             }
+            else {
+                document.getElementById('twStockTextBox').style.display = '';
+                document.getElementById('twStockLink').style.display = '';
+
+                document.getElementById('stockQTextBox').style.display = 'none';
+                document.getElementById('stockQLink').style.display = 'none';
+            }
+
         }
     </script>
 
@@ -347,18 +328,6 @@
                     var txt = oldStockPackage.stockQIdList.join(",");
                     document.getElementById("stockQTextBox").value = txt;
                 }
-
-                // YahooStock
-                if (typeof (oldStockPackage.yahooStockIdList) != "undefined") {
-                    var txt = oldStockPackage.yahooStockIdList.join(",");
-                    document.getElementById("yahooStockTextBox").value = txt;
-                }
-
-                // YahooFinance
-                if (typeof (oldStockPackage.yahooFinanceIdList) != "undefined") {
-                    var txt = oldStockPackage.yahooFinanceIdList.join(",");
-                    document.getElementById("yahooFinanceTextBox").value = txt;
-                }
             }
 
 
@@ -440,13 +409,11 @@
         function readStock() {
 
             // 將輸入參數轉成 SockId Array, 讀取最新資料, 並顯示最新行情
-            var twStockText = $("#twStockTextBox").val();
-            var stockQText = $("#stockQTextBox").val();
-            var yahooStockText = $("#yahooStockTextBox").val();
-            var yahooFinanceText = $("#yahooFinanceTextBox").val();
+            var twStockText = document.getElementById("twStockTextBox").value;
+            var stockQText = document.getElementById("stockQTextBox").value;
 
-            if (twStockText == '' && stockQText == '' && yahooStockText == '') {
-                alert("請輸入 TwStock, StockQ 或者 YahooStock 的 StockId, 若有多筆請用逗號分隔 !");
+            if (twStockText == '' && stockQText == '') {
+                alert("請輸入 TwStock 或者 StockQ 的 StockId, 若有多筆請用逗號分隔 !");
                 return;
             }
 
@@ -465,30 +432,13 @@
                 stockQIdList.push(stockId);
             }
 
-            var yahooStockItems = yahooStockText.split(",");
-            var yahooStockIdList = [];
-            for (var i = 0; i < yahooStockItems.length; i++) {
-                var stockId = yahooStockItems[i].trim();
-                yahooStockIdList.push(stockId);
-            }
-
-            var yahooFinanceItems = yahooFinanceText.split(",");
-            var yahooFinanceIdList = [];
-            for (var i = 0; i < yahooFinanceItems.length; i++) {
-                var stockId = yahooFinanceItems[i].trim();
-                yahooFinanceIdList.push(stockId);
-            }
-
-
-
-
             var responseArea = document.getElementById("responseArea");
 
             var oldStockPackage = appHelper.loadStockPackage(); // 讀取上次的儲存結果
 
-            responseArea.value = "Read Stock ... " + twStockIdList.join(",") + " " + stockQIdList.join(",") + " " + yahooStockIdList.join(",");
+            responseArea.value = "Read Stock ... " + twStockIdList.join(",") + " " +stockQIdList.join(",");
 
-            fetchStockData(twStockIdList, stockQIdList, yahooStockIdList, yahooFinanceIdList, function (error, stockData) {
+            fetchStockData(twStockIdList, stockQIdList, function (error, stockData) {
                 if (error) {
                     // 顯示錯誤訊息
                     responseArea.value = "錯誤：" + error.message;
@@ -558,8 +508,6 @@
 
                     oldStockPackage.twStockIdList = twStockIdList;
                     oldStockPackage.stockQIdList = stockQIdList;
-                    oldStockPackage.yahooStockIdList = yahooStockIdList;
-                    oldStockPackage.yahooFinanceIdList = yahooFinanceIdList;
                     oldStockPackage.lastTime = new Date();
                     oldStockPackage.data = o;
 
@@ -662,96 +610,53 @@
     <!-- 資料來源 讀取功能 -->
     <script>
 
-        async function fetchStockData(twstockIdList, stockqIdList, yahoostockIdList, yahoofinanceIdList, callback) {
+        async function fetchStockData(twstockIdList, stockqIdList, callback) {
 
             // callback(err, stockData)
 
-            // 設定網址 (本機測試 or 正式區)
             const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 
-            const apiUrl = isLocalhost
-                ? 'http://localhost:3000/api/allstock/requestStockList'
-                : 'https://stockv.onrender.com/api/allstock/requestStockList';
+            const twstockUrl = isLocalhost 
+                ? 'http://localhost:3000/api/twstock' 
+                : 'https://stockv.onrender.com/api/twstock';
 
-            // 組合 requestList
-            var requestList = [];
-            if (twstockIdList) {
-                for (var i = 0; i < twstockIdList.length; i++) {
-                    var stockId = twstockIdList[i];
-                    stockId = 'tse_' + stockId + ".tw";
-
-                    requestList.push({
-                        stockType: 'TwStock',
-                        stockId: stockId
-                    });
-                }
-            }
-
-            if (stockqIdList) {
-                for (var i = 0; i < stockqIdList.length; i++) {
-                    var stockId = stockqIdList[i];
-                    requestList.push({
-                        stockType: 'StockQ',
-                        stockId: stockId
-                    });
-                }
-            }
-
-            if (yahoostockIdList) {
-                for (var i = 0; i < yahoostockIdList.length; i++) {
-                    var stockId = yahoostockIdList[i];
-                    stockId = 'https://tw.stock.yahoo.com' + stockId;
-                    requestList.push({
-                        stockType: 'YahooStock',
-                        stockId: stockId
-                    });
-                }
-            }
-
-            if (yahoofinanceIdList) {
-                for (var i = 0; i < yahoofinanceIdList.length; i++) {
-                    var stockId = yahoofinanceIdList[i];
-                    stockId = stockId;
-                    requestList.push({
-                        stockType: 'YahooFinance',
-                        stockId: stockId
-                    });
-                }
-            }
-
+            const stockqUrl = isLocalhost 
+                ? 'http://localhost:3000/api/stockq' 
+                : 'https://stockv.onrender.com/api/stockq';
             
+
             var resultList = [];
             
-            //========== 讀取 AllStock ==========
-            console.log("Read AllStock , url=" + apiUrl);
+            //========== 讀取 TwStock ==========
+            console.log("Read TwStock , url=" + twstockUrl);
 
             var err = null;            
-            if (requestList != null && requestList.length > 0) {
-                var resultJo = {};   // 預設返回值
+            if(twstockIdList != null && twstockIdList.length > 0) {
+                var twstockResultJo = {};   // 預設返回值
 
-                var requestPostJo = {
-                    requestList: requestList
+                var twstockPostJo = { 
+                    stockIdList:twstockIdList 
                 };            
 
                 try {
                     // 使用 await 等待 fetch 回應
-                    const response = await fetch(apiUrl, {
+                    const response = await fetch(twstockUrl, {
                     method: 'POST', // 設定 HTTP 方法為 POST
                     headers: {
                         'Content-Type': 'application/json' // 告訴伺服器我們傳送的是 JSON 格式
-                        },
-                        body: JSON.stringify(requestPostJo) // 將 JavaScript 物件轉換成 JSON 字串
+                    },
+                    body: JSON.stringify(twstockPostJo) // 將 JavaScript 物件轉換成 JSON 字串
                     });
 
                     // 檢查 HTTP 狀態碼是否成功 (200-299)
                     if (!response.ok) {
-                        console.log(`fetchStockData(): AllStock HTTP 錯誤！狀態碼：${response.status}`);
-                        err = `fetchStockData(): AllStock HTTP 錯誤！狀態碼：${response.status}`;
+                        console.log(`fetchStockData(): TwStock HTTP 錯誤！狀態碼：${response.status}`);
+                        err = `fetchStockData(): TwStock HTTP 錯誤！狀態碼：${response.status}`;
                     }
                     else {
                         // 使用 await 等待回應內容被解析為 JSON 物件
                         const resultJson = await response.json();
-                        resultJo = resultJson.data;
+                        twstockResultJo = resultJson.data;
                     }                
                 } catch (error) {
                     console.error('請求失敗：', error);
@@ -759,33 +664,75 @@
                 }
 
                 // 存入結果
-                var resultJa = resultJo;
-                for (var i = 0; i < requestList.length; i++) {
-                    let stockType = requestList[i].stockType;
-                    let stockId = requestList[i].stockId;
-                    let stockName = '';
-                    let currentPrice = 0;
-                    let previousClosePrice = 0;
-
-                    var itemJo = resultJa.find((item) => item.stockType == stockType && item.stockId == stockId);
-
-                    if (itemJo) {
-                        stockName = itemJo.stockName;
-                        currentPrice = itemJo.currentPrice;
-                        previousClosePrice = itemJo.previousClosePrice;
-
-                        resultList.push({
-                            dataSource: stockType,
-                            stockId: stockId,
-                            stockName: stockName,
-                            currentPrice: currentPrice,
-                            previousClosePrice: previousClosePrice
-                        });
-                    }
+                for(var i = 0 ; i < twstockIdList.length; i++) {
+                    var stockId = twstockIdList[i];
+                    var stockType = twstockResultJo[stockId].stockType;
+                    var stockName = twstockResultJo[stockId].stockName;
+                    var currentPrice = twstockResultJo[stockId].currentPrice;
+                    var previousClosePrice = twstockResultJo[stockId].previousClosePrice;
+                    resultList.push({
+                        dataSource: stockType,
+                        stockId: stockId,
+                        stockName: stockName,
+                        currentPrice: currentPrice,
+                        previousClosePrice: previousClosePrice                        
+                    });
                 }
             }
+
+            //========== 讀取 StockQ ==========
+            console.log("Read StockQ , url=" + stockqUrl);
+
             
-            
+            if(stockqIdList != null && stockqIdList.length > 0) {
+                var stockqResultJo = {};   // 預設返回值
+
+                var stockqPostJo = { 
+                    stockIdList: stockqIdList 
+                };            
+
+                try {
+                    // 使用 await 等待 fetch 回應
+                    const response = await fetch(stockqUrl, {
+                    method: 'POST', // 設定 HTTP 方法為 POST
+                    headers: {
+                        'Content-Type': 'application/json' // 告訴伺服器我們傳送的是 JSON 格式
+                    },
+                    body: JSON.stringify(stockqPostJo) // 將 JavaScript 物件轉換成 JSON 字串
+                    });
+
+                    // 檢查 HTTP 狀態碼是否成功 (200-299)
+                    if (!response.ok) {
+                        console.log(`fetchStockData(): StockQ HTTP 錯誤！狀態碼：${response.status}`);
+                        err = `fetchStockData(): StockQ HTTP 錯誤！狀態碼：${response.status}`;
+                    }
+                    else {
+                        // 使用 await 等待回應內容被解析為 JSON 物件
+                        const resultJson = await response.json();
+                        stockqResultJo = resultJson.data;
+                    }                
+                } catch (error) {
+                    console.error('請求失敗：', error);                
+                    err = '請求失敗：' + error;
+                }
+
+                 // 存入結果
+                for(var i = 0 ; i < stockqIdList.length; i++) {
+                    var stockId = stockqIdList[i];
+                    var stockType = stockqResultJo[stockId].stockType;
+                    var stockName = stockqResultJo[stockId].stockName;
+                    var currentPrice = stockqResultJo[stockId].currentPrice;
+                    var previousClosePrice = stockqResultJo[stockId].previousClosePrice;
+                    resultList.push({
+                        dataSource: stockType,
+                        stockId: stockId,
+                        stockName: stockName,
+                        currentPrice: currentPrice,
+                        previousClosePrice: previousClosePrice                        
+                    });
+                }
+            }
+
             // 呼叫 callback
             if(callback != null) {
                 callback(err, resultList);
@@ -794,6 +741,76 @@
             return resultList;
         }
 
+
+
+        function fetchStockData_OLD(twStockIdList, stockQIdList, callback) {
+
+            // 產生 URL 
+            // allstock.aspx?tw=t00|2330|0050&q=美元/台幣|道瓊工業|黃金
+            var url = "allstock.aspx?tw=";
+            if (twStockIdList.length > 0) {                
+                for (var i = 0; i < twStockIdList.length; i++) {
+                    if (i > 0) {
+                        url += "|";
+                    }
+                    url += twStockIdList[i];
+                }
+            }
+
+            url += "&q=";
+            if (stockQIdList.length > 0) {                
+                for (var i = 0; i < stockQIdList.length; i++) {
+                    if (i > 0) {
+                        url += "|";
+                    }
+                    url += encodeURI(stockQIdList[i]);      // StockQ 多是中文，需要編碼
+                }
+            }
+            url += "&_=" + (new Date()).getTime();
+
+            console.log("Read stock , url=" + url);
+
+            // 1. 建立 XMLHttpRequest 物件
+            const xhr = new XMLHttpRequest();
+
+            // 2. 初始化請求：指定方法為 GET，目標 URL
+            xhr.open('GET', url);
+
+            // 3. 設定響應類型 (可選，但有助於某些 API)
+            // 這裡我們不設定，讓它預設為文本
+
+            // 4. 定義狀態改變時的回調函數
+            xhr.onreadystatechange = function () {
+                // 檢查請求是否完成 (readyState === 4)
+                if (xhr.readyState === 4) {
+                    // 檢查 HTTP 狀態碼是否成功 (200-299 範圍內通常視為成功)
+                    if (xhr.status >= 200 && xhr.status < 300) {
+                        // 請求成功
+                        // 使用 callback 回傳 null (表示沒有錯誤) 和 響應文本
+
+                        var json = xhr.responseText;
+
+                        var stockData = JSON.parse(json);
+
+                        callback(null, stockData);
+                    } else {
+                        // 請求失敗 (例如 404 Not Found, 500 Server Error)
+                        const error = new Error(`HTTP 請求失敗，狀態碼: ${xhr.status}`);
+                        // 使用 callback 回傳 Error 物件 和 null (表示沒有內容)
+                        callback(error, null);
+                    }
+                }
+            };
+
+            // 5. 定義網路層次的錯誤處理 (例如，連線中斷、DNS 錯誤等)
+            xhr.onerror = function () {
+                const error = new Error("網路請求發生錯誤或無法連線到伺服器。");
+                callback(error, null);
+            };
+
+            // 6. 發送請求
+            xhr.send();
+        }
 
 
 
