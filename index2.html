@@ -446,7 +446,7 @@
             var yahooFinanceText = $("#yahooFinanceTextBox").val();
 
             if (twStockText == '' && stockQText == '' && yahooStockText == '') {
-                alert("請輸入 TwStock, StockQ 或者 YahooStock 的 StockId, 若有多筆請用逗號分隔 !");
+                alert("請輸入至少一筆 TwStock, StockQ, YahooStock 或者 YahooFinance 的 StockId, 若有多筆請用逗號分隔 !");
                 return;
             }
 
@@ -455,28 +455,32 @@
             var twStockIdList = [];
             for (var i = 0; i < twStockItems.length; i++) {
                 var stockId = twStockItems[i].trim();
-                twStockIdList.push(stockId);
+                if (stockId)
+                    twStockIdList.push(stockId);
             }
 
             var stockQItems = stockQText.split(",");
             var stockQIdList = [];
             for (var i = 0; i < stockQItems.length; i++) {
                 var stockId = stockQItems[i].trim();
-                stockQIdList.push(stockId);
+                if (stockId)
+                    stockQIdList.push(stockId);
             }
 
             var yahooStockItems = yahooStockText.split(",");
             var yahooStockIdList = [];
             for (var i = 0; i < yahooStockItems.length; i++) {
                 var stockId = yahooStockItems[i].trim();
-                yahooStockIdList.push(stockId);
+                if (stockId)
+                    yahooStockIdList.push(stockId);
             }
 
             var yahooFinanceItems = yahooFinanceText.split(",");
             var yahooFinanceIdList = [];
             for (var i = 0; i < yahooFinanceItems.length; i++) {
                 var stockId = yahooFinanceItems[i].trim();
-                yahooFinanceIdList.push(stockId);
+                if (stockId)
+                    yahooFinanceIdList.push(stockId);
             }
 
 
