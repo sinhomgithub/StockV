@@ -455,32 +455,28 @@
             var twStockIdList = [];
             for (var i = 0; i < twStockItems.length; i++) {
                 var stockId = twStockItems[i].trim();
-                if (stockId)
-                    twStockIdList.push(stockId);
+                twStockIdList.push(stockId);
             }
 
             var stockQItems = stockQText.split(",");
             var stockQIdList = [];
             for (var i = 0; i < stockQItems.length; i++) {
                 var stockId = stockQItems[i].trim();
-                if (stockId)
-                    stockQIdList.push(stockId);
+                stockQIdList.push(stockId);
             }
 
             var yahooStockItems = yahooStockText.split(",");
             var yahooStockIdList = [];
             for (var i = 0; i < yahooStockItems.length; i++) {
                 var stockId = yahooStockItems[i].trim();
-                if (stockId)
-                    yahooStockIdList.push(stockId);
+                yahooStockIdList.push(stockId);
             }
 
             var yahooFinanceItems = yahooFinanceText.split(",");
             var yahooFinanceIdList = [];
             for (var i = 0; i < yahooFinanceItems.length; i++) {
                 var stockId = yahooFinanceItems[i].trim();
-                if (stockId)
-                    yahooFinanceIdList.push(stockId);
+                yahooFinanceIdList.push(stockId);
             }
 
 
@@ -529,6 +525,15 @@
                                     break;
                                 }
                             }                            
+                        }
+
+                        // 如果抓到的資料是空的 (可能發生錯誤, 或者來不及抓, 則使用舊資料來取代, 避免存入空資料)
+                        if (typeof (oldItem) != 'undefined' && oldItem != null) {                            
+                            if (dataItem.stockName == '') {
+                                dataItem.stockName = oldItem.stockName;
+                                dataItem.currentPrice = oldItem.currentPrice;
+                                dataItem.previousClosePrice = oldItem.previousClosePrice;                                
+                            }
                         }
 
                         var stockText = StockToText(dataItem, oldItem);
@@ -589,16 +594,43 @@
             // 《2330 台積電》
             // 目前: 1475.000 (▲ 10.0000) (0.6849%)
             // 漲跌: ▲ 15.0000 (1.0273%)
-
-
+          
             var txt = "";
 
+            // TwStock =>
             // 《2330 台積電》
-            txt += "《" + item.stockId;
-            if (item.stockName != "" && item.stockId != item.stockName)
-                txt += " " + item.stockName;
-            txt += "》";
+            if (item.dataSource == 'TwStock') {
+                txt += "《" + item.stockId;
+                if (item.stockName != "" && item.stockId != item.stockName)
+                    txt += " " + item.stockName;
+                txt += "》";
+            }
 
+            // YahooStock => 
+            // 《Bitcoin USD》
+            // 《https://tw.stock.yahoo.com/quote/BTC-USD》
+            if (item.dataSource == 'YahooStock') {
+                if (item.stockName)
+                    txt += "《" + item.stockName + "》";
+                else
+                    txt += "《" + item.stockId + "》";
+            }
+
+            // StockQ =>
+            // 《黃金》
+            if (item.dataSource == "StockQ") {
+                 txt += "《" + item.stockId + "》";
+            }
+
+            // YahooFinance =>
+            // 《TSM Taiwan Semiconductor Manufacturing Company Limited》
+            if (item.dataSource == 'YahooFinance') {
+                txt += "《" + item.stockId;
+                if (item.stockName)
+                    txt += " " + item.stockName;
+                txt += "》";
+            }
+            
 
             // 如果沒有上一次資料
             // 目前: 1475.000 (－ 0.0000) (0.0000%)
