@@ -1,0 +1,965 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AllStock 2.0.0</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 1.0rem;
+        }
+
+        textarea {
+            width: 96%;
+            height: 40.0rem;
+            padding: 0.8rem;
+            /*box-sizing: border-box;*/ /* 讓 padding 不影響整體寬度 */
+        }
+    </style>
+    <script src="Scripts/jquery-1.9.1.min.js"></script>
+    <script src="Scripts/appHelper.js?_=20260616001"></script>
+</head>
+<body> 
+    <table width="100%" border="0">
+        <tr>
+            <td style="width:1px;" valign="top" >
+                <select id="dataSourceSelect" style="height:2.2rem;" onchange="dataSourceSelect_OnChange();">
+                    <option value="TwStock">TwStock</option>
+                    <option value="StockQ">StockQ</option>
+                    <option value="YahooStock">YahooStock</option>
+                    <option value="YahooFinance"">YahooFinance</option>
+                </select>
+            </td>
+            <td valign="top" style="width:99%;">
+                <input type="text" id="twStockTextBox" value="t00,2330,0050,00631L" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;"
+                       placeholder="請輸入您要讀取的 Stock 清單, 不同 Stock 代碼請用逗號分隔. (Ex: t00,2330,0050,00631L)" />
+                <input type="text" id="stockQTextBox" value="美元/台幣,道瓊工業,黃金" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"
+                       placeholder="請輸入您要讀取的 Stock 清單, 不同 StockQ 代碼請用逗號分隔. (Ex: 美元/台幣,道瓊工業,黃金)" />
+                <input type="text" id="yahooStockTextBox" value="/future/WTX&,/quote/BTC-USD" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"
+                       placeholder="請輸入您要讀取的 Yahoo 商品, 將 URL 後面兩個字段輸入, 不同商品代碼請用逗號分隔. (Ex: /future/WTX&,/quote/BTC-USD)" />
+                <input type="text" id="yahooFinanceTextBox" value="" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"
+                       placeholder="請輸入您要讀取的 Yahoo 商品, 不同商品代碼請用逗號分隔. (Ex: AAPL,TSM)" />
+            </td>
+            <td style="width:1.0rem;">
+                <a href="https://tw.stock.yahoo.com/" target="_blank" id="twStockLink">TwStock</a>
+                <a href="https://www.stockq.org/" target="_blank" id="stockQLink" style="display:none;">StockQ</a>
+                <a href="https://tw.stock.yahoo.com/quote/BTC-USD" target="_blank" id="yahooStockLink" style="display:none;">YahooStock</a>
+                <a href="https://finance.yahoo.com/" target="_blank" id="yahooFinanceLink" style="display:none;">YahooFinance</a>                
+            </td>
+        </tr>
+    </table>
+    
+
+    <table style="border:1px solid #B0B0B0; background-color: #F0F0F0; margin-bottom:0.1rem; " >
+        <tr>
+            <td valign="middle">
+                <button style="font-size:1.0rem;" onclick="readStock()">更新</button>
+            </td>
+            <td valign="middle" style="text-align: right;" >
+                <label style="font-size:1.0rem;">倒數</label>
+            </td>
+            <td valign="middle" style="width: 2.5rem; text-align: right;">
+                <label style="font-size:1.0rem; text-align:right;" id="counterLabel">0</label>
+            </td>
+            <td valign="middle">
+                <select id="updateTickSelect" style="font-size:1.0rem;" onchange="updateTickSelect_OnChange();">
+                    <option value="0">不自動更新</option>                    
+                    <option value="120">2 分鐘</option>
+                    <option value="180">3 分鐘</option>
+                    <option value="240">4 分鐘</option>
+                    <option value="300">5 分鐘</option>
+                    <option value="360">6 分鐘</option>
+                    <option value="420">7 分鐘</option>
+                    <option value="480">8 分鐘</option>
+                    <option value="540">9 分鐘</option>
+                    <option value="600">10 分鐘</option>
+                    <option value="900">15 分鐘</option>
+                    <option value="1200">20 分鐘</option>
+                    <option value="1500">25 分鐘</option>
+                    <option value="1800">30 分鐘</option>
+                </select>
+            </td>
+            <td>
+                <input type="checkbox" id="carouselCheckBox" onchange="carouselCheckBox_OnChange();" />
+                <label for="carouselCheckBox" sytle="font-size:1.0rem;">標題列輪播</label>
+            </td>
+            <td>
+                <label id="nowLabel" >00:00:00</label>&nbsp;
+                <a href="schedule.html">排程通知</a>
+            </td>
+        </tr>
+    </table>
+
+    <textarea id="responseArea" readonly placeholder="輸出..." ></textarea>
+    <br />
+
+    <div>
+        <button onclick="copyResult();" style="font-size:1.0rem;">複製輸出</button>
+        <label id="copyLabel">N/a</label>
+    </div>
+    <div>
+        <label>精簡輸出
+            <input type="checkbox" id="simpleCheckBox"  />
+        </label>
+    </div>
+
+    <button onclick="testFunc();" style="font-size:1.0rem; display:none;">Test</button>
+
+    <script>
+        var m_NoSleep = null;
+
+        function testFunc() {
+            //m_NoSleep = new NoSleep();
+            //m_NoSleep.enable();            
+            //console.log("No sleep ON.");
+
+            startNonSilentAudio();
+            console.log("Play no sound audio.");
+        }
+
+    </script>
+
+    <script>
+        function dataSourceSelect_OnChange() {            
+            $("#twStockTextBox").css("display", "none");
+            $("#twStockLink").css("display", "none");
+
+            $("#stockQTextBox").css("display", "none");
+            $("#stockQLink").css("display", "none");
+
+            $("#yahooStockTextBox").css("display", "none");
+            $("#yahooStockLink").css("display", "none");
+
+            $("#yahooFinanceTextBox").css("display", "none");
+            $("#yahooFinanceLink").css("display", "none");
+
+            switch ($("#dataSourceSelect").val()) {
+                case "TwStock":
+                    $("#twStockTextBox").css("display", "");
+                    $("#twStockLink").css("display", "");
+                    break;
+                case "StockQ":
+                    $("#stockQTextBox").css("display", "");
+                    $("#stockQLink").css("display", "");
+                    break;
+                case "YahooStock":
+                    $("#yahooStockTextBox").css("display", "");
+                    $("#yahooStockLink").css("display", "");
+                    break;
+                case "YahooFinance":
+                    $("#yahooFinanceTextBox").css("display", "");
+                    $("#yahooFinanceLink").css("display", "");
+                    break;
+            }
+        }
+    </script>
+
+    <!-- 排程通知功能 -->
+    <script>
+        var m_scheduleTimer = null;
+        var m_scheduleProcessTime = new Date(new Date().getTime() - 60 * 1000);     // 設定最後處理時間為一分鐘前，以確保一開始就可以 Run
+
+        function initialSchedule() {
+
+            // 每一秒跑一次, 以正確更新時間
+            var dt = 1 * 1000;
+            m_scheduleTimer = window.setInterval(scheduleTimer_OnTick, dt);
+        }
+
+        initialSchedule();
+
+        function scheduleTimer_OnTick() {
+
+            // 顯示現在時間
+            var nowTime = appHelper.dateToHHMMSS(new Date());            
+            $("#nowLabel").text(nowTime);
+
+            // 兩次處理間隔要超過 30 秒
+            var deltaSecond = (new Date().getTime() - m_scheduleProcessTime.getTime()) / 1000;
+            if (deltaSecond < 30)
+                return;
+
+            m_scheduleProcessTime = new Date(); // 紀錄最後處理時間
+
+            // 載入設定
+            var savePackage = appHelper.loadStockPackage();
+
+            if (typeof (savePackage.scheduleList) == "undefined" && savePackage.scheduleList == null || savePackage.scheduleList.length <= 0)
+                return;
+
+            var isTrigger = false;
+            for (var i = 0; i < savePackage.scheduleList.length; i++) {
+                var item = savePackage.scheduleList[i];
+
+                var b = appHelper.checkNotifyTrigger(new Date, item.triggerTime, item.lastTriggerTime);
+
+                if (b == false)
+                    continue;
+
+                appHelper.showNotify(item.itemName + "(" + item.triggerTime + ")", item.itemText, item.autoClose);
+
+                console.log("showNotify at " + (new Date()).toString());
+                console.log("itemName: " + item.itemName + "\r\nitemText: " + item.itemText + "\r\nautoClose: " + item.autoClose)
+
+                item.lastTriggerTime = new Date();
+
+                isTrigger = true;
+            }
+
+            if (isTrigger == true) {
+                appHelper.saveStockPackage(savePackage);
+                console.log("Notify trigger, save package.");
+            }
+        }
+
+    </script>
+
+
+
+
+    <!-- 標題輪播功能 -->
+    <script>
+        var m_flashTimer = null;
+        var m_flashIndex = 0;
+
+        function initialFlash() {
+
+            var dt = 10 * 1000; // 10 sec
+            m_flashTimer = window.setInterval(flashTimer_OnTick, dt);
+        }
+
+        initialFlash();
+
+        function flashTimer_OnTick() {
+            var carouselCheckBox = document.getElementById("carouselCheckBox");
+
+            var b = carouselCheckBox.checked;
+            if (b == false) {
+                return;
+            }
+            
+            var oldStockPackage = appHelper.loadStockPackage();
+            if (oldStockPackage == null || typeof (oldStockPackage.data) == "undefined")
+                return;
+
+            // 輪播順序
+            // 0 => 第 0 個訂閱 Ex: "0050▽3.80%"
+            // 1 => 第 1 個訂閱
+            // ....
+            // Count-1 => 最後一個訂閱
+            // Count => NOW  Ex: "11:41:52"
+            // ps. 每十秒輪播一個 Item
+
+            var txt = "";
+
+            // Count => NOW
+            if (m_flashIndex == oldStockPackage.data.length) {
+                txt = formatTimeHHMM(new Date());
+            }
+
+            // 0 ~ Count-1 => Display StockId + deltaPriceRate
+            if (m_flashIndex >= 0 && m_flashIndex < oldStockPackage.data.length) {
+
+                var oldItem = oldStockPackage.data[m_flashIndex];
+
+                var stockId = oldItem.stockId;
+                var previousClosePrice = oldItem.previousClosePrice;
+                var currentPrice = previousClosePrice;
+
+                if (oldItem.currentPrice != "")
+                    currentPrice = oldItem.currentPrice;
+
+                var deltaPrice = currentPrice - previousClosePrice;
+                var deltaPriceRate = deltaPrice / previousClosePrice;
+
+                var deltaFlag = "－";
+                if (deltaPrice > 0)
+                    deltaFlag = "▲";
+                if (deltaPrice < 0)
+                    deltaFlag = "▽";
+
+                txt += "" + stockId;
+
+                txt += deltaFlag + (deltaPriceRate * 100).toFixed(2) + "%";
+            }
+
+            // 更新 Title
+            document.title = txt;
+
+            console.log("TITLE: " + txt + ", at " + (new Date()).toString());
+
+            m_flashIndex++;
+
+            if (m_flashIndex > oldStockPackage.data.length) {
+                m_flashIndex = 0;
+            }
+
+        }
+
+
+        function carouselCheckBox_OnChange() {
+
+            var carouselCheckBox = document.getElementById("carouselCheckBox");
+            var b = carouselCheckBox.checked;
+            if (b == true) {
+                m_flashIndex = 0;
+                flashTimer_OnTick();
+                console.log("CAROUSEL ON");
+
+                // 啟動靜音音訊防止主執行緒因為節流的關係被暫停
+                startNonSilentAudio();
+            }
+            else {
+                document.title = "Stock";
+                console.log("CAROUSEL OFF");
+
+                // 停止靜音訊，以釋放資源
+                stopBackgroundTasks();
+            }            
+        }
+    </script>
+
+
+
+    <script>
+
+        var m_downCountTimer = null;
+        var m_counter = 0;
+
+        function initialForm() {
+            var responseArea = document.getElementById("responseArea");
+
+            var oldStockPackage = appHelper.loadStockPackage();
+            console.log("Initial data.");
+            console.log(oldStockPackage);
+
+            // 載入最後輸入的清單
+            if (oldStockPackage != null) {
+                // TwStock
+                if (typeof (oldStockPackage.twStockIdList) != "undefined") {
+                    var txt = oldStockPackage.twStockIdList.join(",");
+                    document.getElementById("twStockTextBox").value = txt;
+                }
+
+                // StockQ
+                if (typeof (oldStockPackage.stockQIdList) != "undefined") {
+                    var txt = oldStockPackage.stockQIdList.join(",");
+                    document.getElementById("stockQTextBox").value = txt;
+                }
+
+                // YahooStock
+                if (typeof (oldStockPackage.yahooStockIdList) != "undefined") {
+                    var txt = oldStockPackage.yahooStockIdList.join(",");
+                    document.getElementById("yahooStockTextBox").value = txt;
+                }
+
+                // YahooFinance
+                if (typeof (oldStockPackage.yahooFinanceIdList) != "undefined") {
+                    var txt = oldStockPackage.yahooFinanceIdList.join(",");
+                    document.getElementById("yahooFinanceTextBox").value = txt;
+                }
+            }
+
+
+            responseArea.value = "No data, please read new data."
+
+
+            if (oldStockPackage != null) {
+                if (typeof (oldStockPackage.lastTime) != "undefined") {
+                    responseArea.value = "上次資料取時間: " + oldStockPackage.lastTime;
+                }
+
+                // 載入自動更新設定                
+                if (typeof (oldStockPackage.autoUpdate) != "undefined") {
+                    var updateTickSelect = document.getElementById("updateTickSelect");
+                    updateTickSelect.value = oldStockPackage.autoUpdate;
+                    console.log("load autoUpdate=" + oldStockPackage.autoUpdate);
+                }              
+            }
+
+            m_downCountTimer = window.setInterval(downCountTimerProc, 1000);
+        }
+
+        initialForm();
+
+        function downCountTimerProc() {
+
+            m_counter--;
+
+            // 如果 1 => 0 則讀取最新資料
+            if (m_counter == 0) {
+                console.log("計數耗盡讀取資料, 於 " + (new Date()).toString());
+                readStock();
+            }
+
+            // 如果小於 0 則重設現在選擇的計數
+            var updateTickSelect = document.getElementById("updateTickSelect");
+            var tick = parseInt(updateTickSelect.value, 10);
+
+            if (m_counter < 0) {
+                m_counter = tick;
+            }
+
+            // 顯示現在的 Counter
+            var counterLabel = document.getElementById("counterLabel");
+            counterLabel.innerHTML = "" + m_counter;
+        }
+
+        function updateTickSelect_OnChange() {
+
+            // 重設 Counter
+            var updateTickSelect = document.getElementById("updateTickSelect");
+            var tick = parseInt(updateTickSelect.value, 10);
+
+            m_counter = tick;
+
+
+            // 儲存自動更新參數
+            var savedData = appHelper.loadStockPackage();
+            if (savedData == null)
+                savedData = {};
+
+            savedData.autoUpdate = tick;
+            appHelper.saveStockPackage(savedData);
+
+            console.log("AutoUpdate=" + tick);
+        }
+
+        function copyResult() {
+
+            var responseArea = document.getElementById("responseArea");
+            responseArea.select();
+            document.execCommand('copy');
+
+            var copyLabel = document.getElementById("copyLabel");
+            copyLabel.innerText = "輸出已複製, 於:" + formatDateTime(new Date());
+        }
+
+
+        function readStock() {
+
+            // 將輸入參數轉成 SockId Array, 讀取最新資料, 並顯示最新行情
+            var twStockText = $("#twStockTextBox").val();
+            var stockQText = $("#stockQTextBox").val();
+            var yahooStockText = $("#yahooStockTextBox").val();
+            var yahooFinanceText = $("#yahooFinanceTextBox").val();
+
+            if (twStockText == '' && stockQText == '' && yahooStockText == '') {
+                alert("請輸入 TwStock, StockQ 或者 YahooStock 的 StockId, 若有多筆請用逗號分隔 !");
+                return;
+            }
+
+            // 字串轉成 Array
+            var twStockItems = twStockText.split(",");
+            var twStockIdList = [];
+            for (var i = 0; i < twStockItems.length; i++) {
+                var stockId = twStockItems[i].trim();
+                twStockIdList.push(stockId);
+            }
+
+            var stockQItems = stockQText.split(",");
+            var stockQIdList = [];
+            for (var i = 0; i < stockQItems.length; i++) {
+                var stockId = stockQItems[i].trim();
+                stockQIdList.push(stockId);
+            }
+
+            var yahooStockItems = yahooStockText.split(",");
+            var yahooStockIdList = [];
+            for (var i = 0; i < yahooStockItems.length; i++) {
+                var stockId = yahooStockItems[i].trim();
+                yahooStockIdList.push(stockId);
+            }
+
+            var yahooFinanceItems = yahooFinanceText.split(",");
+            var yahooFinanceIdList = [];
+            for (var i = 0; i < yahooFinanceItems.length; i++) {
+                var stockId = yahooFinanceItems[i].trim();
+                yahooFinanceIdList.push(stockId);
+            }
+
+
+
+
+            var responseArea = document.getElementById("responseArea");
+
+            var oldStockPackage = appHelper.loadStockPackage(); // 讀取上次的儲存結果
+
+            responseArea.value = "Read Stock ... " + twStockIdList.join(",") + " " + stockQIdList.join(",") + " " + yahooStockIdList.join(",");
+
+            fetchStockData(twStockIdList, stockQIdList, yahooStockIdList, yahooFinanceIdList, function (error, stockData) {
+                if (error) {
+                    // 顯示錯誤訊息
+                    responseArea.value = "錯誤：" + error.message;
+                    console.log(error);
+                } else {
+
+                    console.log(stockData);
+                                        
+                    var o = stockData;
+
+                    var str = "";
+                    for (var i = 0; i < stockData.length; i++) {
+                        var dataItem = stockData[i];
+
+                        // 單筆資料
+                        //{
+                        //    "dataSource": "TwStock",
+                        //    "stockId": "2330",
+                        //    "stockName": "台積電",
+                        //    "currentPrice": 1760,
+                        //    "previousClosePrice": 1785
+                        //}
+
+                                                                      
+                        // 讀取上一次的 Stock 資料
+                        var oldItem = null;
+                        if (typeof (oldStockPackage) != "undefined" && oldStockPackage != null && typeof (oldStockPackage.data) != "undefined") {
+
+                            // 找出相符的 Item
+                            for (var j = 0; j < oldStockPackage.data.length; j++) {
+                                var oldDataItem = oldStockPackage.data[j];
+                                if (oldDataItem.dataSource == dataItem.dataSource && oldDataItem.stockId == dataItem.stockId) {
+                                    oldItem = oldDataItem;
+                                    break;
+                                }
+                            }                            
+                        }
+
+                        var stockText = StockToText(dataItem, oldItem);
+
+                        if ($("#simpleCheckBox").prop("checked") == false) {
+                            str += stockText;
+                            str += "\r\n------------------------------";
+                            str += "\r\n";
+                        }
+                        else {
+                            // 精簡輸出，不需要橫線
+                            str += stockText;
+                            str += "\r\n";
+                        }
+
+                    }
+
+                    if (oldStockPackage != null && typeof (oldStockPackage.lastTime) != "undefined") {
+
+                        var nowTime = formatDateTime(new Date());
+                        var elapse = calculateTimeDifference(oldStockPackage.lastTime, new Date());
+
+                        str += "\r\n讀取: " + nowTime + " (經過: " + elapse + ")";
+                    }
+
+                    responseArea.value = str;
+
+                    // 儲存最後一次查詢
+                    if (oldStockPackage == null)
+                        oldStockPackage = {};
+
+                    oldStockPackage.twStockIdList = twStockIdList;
+                    oldStockPackage.stockQIdList = stockQIdList;
+                    oldStockPackage.yahooStockIdList = yahooStockIdList;
+                    oldStockPackage.yahooFinanceIdList = yahooFinanceIdList;
+                    oldStockPackage.lastTime = new Date();
+                    oldStockPackage.data = o;
+
+                    appHelper.saveStockPackage(oldStockPackage);
+                    console.log("StockPackage saved. at " + (new Date).toString());
+                }
+            });
+
+            // Output:
+            // UP => ▲
+            // DOWN => ▽
+            // DRAW => －
+            // 《2330 台積電》
+            // 目前: 1475.000 (▲ 10.0000) (0.6849%)
+            // 漲跌: ▲ 15.0000 (1.0273%)
+        }
+
+
+
+
+
+        function StockToText(item, oldItem) {
+            // 《2330 台積電》
+            // 目前: 1475.000 (▲ 10.0000) (0.6849%)
+            // 漲跌: ▲ 15.0000 (1.0273%)
+
+
+            var txt = "";
+
+            // 《2330 台積電》
+            txt += "《" + item.stockId;
+            if (item.stockName != "" && item.stockId != item.stockName)
+                txt += " " + item.stockName;
+            txt += "》";
+
+
+            // 如果沒有上一次資料
+            // 目前: 1475.000 (－ 0.0000) (0.0000%)
+            if (typeof (oldItem) == "undefined" || oldItem == null) {
+                txt += "\r\n";
+                txt += "目前: " + item.currentPrice.toFixed(4);
+                txt += " (－ 0.0000) (0.0000%)";
+            }
+
+            // 目前: 1475.000 (▲ 10.0000) (0.6849%)
+            if (oldItem != null) {
+
+                var previousPrice = oldItem.currentPrice;
+                
+                var deltaPrice = item.currentPrice - previousPrice;
+
+                var deltaPriceFlag = "－";
+                if (deltaPrice > 0)
+                    deltaPriceFlag = "▲";
+                if (deltaPrice < 0)
+                    deltaPriceFlag = "▽";
+
+                txt += "\r\n";
+                txt += "目前: " + item.currentPrice.toFixed(4);
+                txt += " (" + deltaPriceFlag + " " + deltaPrice.toFixed(4) + ")";
+                txt += " (" + ((deltaPrice / previousPrice) * 100).toFixed(4) + "%" + ")";
+            }
+
+            // 漲跌: ▲ 15.0000 (1.0273%)
+
+            console.log(item);
+
+            var deltaPreviousPrice = item.currentPrice - item.previousClosePrice;
+            var deltaRatePeviousPrice = deltaPreviousPrice / item.previousClosePrice;
+            var deltaPreviousPriceFlag = "－";
+            if (deltaPreviousPrice > 0)
+                deltaPreviousPriceFlag = "▲";
+            if (deltaPreviousPrice < 0)
+                deltaPreviousPriceFlag = "▽";
+
+            txt += "\r\n";
+            txt += "漲跌: " + deltaPreviousPriceFlag;
+            txt += " " + deltaPreviousPrice.toFixed(4);
+            txt += " (" + (deltaRatePeviousPrice * 100).toFixed(4) + "%)";
+
+            // 如果使用精簡輸出
+            // 00631L: 29.520 ▽-0.100(-0.33%) 
+            if ($("#simpleCheckBox").prop("checked") == true) {
+                txt = item.stockId + ": ";
+                txt += item.currentPrice.toFixed(3);
+                txt += deltaPreviousPriceFlag;
+                txt += " " + deltaPreviousPrice.toFixed(3);
+                txt += " (" + (deltaRatePeviousPrice * 100).toFixed(2) + "%)";
+            }
+
+
+            return txt;
+        }
+
+
+    </script>
+
+
+
+    <!-- 資料來源 讀取功能 -->
+    <script>
+
+        async function fetchStockData(twstockIdList, stockqIdList, yahoostockIdList, yahoofinanceIdList, callback) {
+
+            // callback(err, stockData)
+
+            // 設定網址 (本機測試 or 正式區)
+            const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+            const apiUrl = isLocalhost
+                ? 'http://localhost:3000/api/allstock/requestStockList'
+                : 'https://stockv.onrender.com/api/allstock/requestStockList';
+
+            // 組合 requestList
+            var requestList = [];
+            if (twstockIdList) {
+                for (var i = 0; i < twstockIdList.length; i++) {
+                    var stockId = twstockIdList[i];
+                    stockId = 'tse_' + stockId + ".tw";
+
+                    requestList.push({
+                        stockType: 'TwStock',
+                        stockId: stockId
+                    });
+                }
+            }
+
+            if (stockqIdList) {
+                for (var i = 0; i < stockqIdList.length; i++) {
+                    var stockId = stockqIdList[i];
+                    requestList.push({
+                        stockType: 'StockQ',
+                        stockId: stockId
+                    });
+                }
+            }
+
+            if (yahoostockIdList) {
+                for (var i = 0; i < yahoostockIdList.length; i++) {
+                    var stockId = yahoostockIdList[i];
+                    stockId = 'https://tw.stock.yahoo.com' + stockId;
+                    requestList.push({
+                        stockType: 'YahooStock',
+                        stockId: stockId
+                    });
+                }
+            }
+
+            if (yahoofinanceIdList) {
+                for (var i = 0; i < yahoofinanceIdList.length; i++) {
+                    var stockId = yahoofinanceIdList[i];
+                    stockId = stockId;
+                    requestList.push({
+                        stockType: 'YahooFinance',
+                        stockId: stockId
+                    });
+                }
+            }
+
+            
+            var resultList = [];
+            
+            //========== 讀取 AllStock ==========
+            console.log("Read AllStock , url=" + apiUrl);
+
+            var err = null;            
+            if (requestList != null && requestList.length > 0) {
+                var resultJo = {};   // 預設返回值
+
+                var requestPostJo = {
+                    requestList: requestList
+                };            
+
+                try {
+                    // 使用 await 等待 fetch 回應
+                    const response = await fetch(apiUrl, {
+                    method: 'POST', // 設定 HTTP 方法為 POST
+                    headers: {
+                        'Content-Type': 'application/json' // 告訴伺服器我們傳送的是 JSON 格式
+                        },
+                        body: JSON.stringify(requestPostJo) // 將 JavaScript 物件轉換成 JSON 字串
+                    });
+
+                    // 檢查 HTTP 狀態碼是否成功 (200-299)
+                    if (!response.ok) {
+                        console.log(`fetchStockData(): AllStock HTTP 錯誤！狀態碼：${response.status}`);
+                        err = `fetchStockData(): AllStock HTTP 錯誤！狀態碼：${response.status}`;
+                    }
+                    else {
+                        // 使用 await 等待回應內容被解析為 JSON 物件
+                        const resultJson = await response.json();
+                        resultJo = resultJson.data;
+                    }                
+                } catch (error) {
+                    console.error('請求失敗：', error);
+                    err = '請求失敗：' + error;
+                }
+
+                // 存入結果
+                var resultJa = resultJo;
+                for (var i = 0; i < requestList.length; i++) {
+                    let stockType = requestList[i].stockType;
+                    let stockId = requestList[i].stockId;
+                    let stockName = '';
+                    let currentPrice = 0;
+                    let previousClosePrice = 0;
+
+                    var itemJo = resultJa.find((item) => item.stockType == stockType && item.stockId == stockId);
+
+                    if (itemJo) {
+                        stockName = itemJo.stockName;
+                        currentPrice = itemJo.currentPrice;
+                        previousClosePrice = itemJo.previousClosePrice;
+
+                        resultList.push({
+                            dataSource: stockType,
+                            stockId: stockId,
+                            stockName: stockName,
+                            currentPrice: currentPrice,
+                            previousClosePrice: previousClosePrice
+                        });
+                    }
+                }
+            }
+            
+            
+            // 呼叫 callback
+            if(callback != null) {
+                callback(err, resultList);
+            }
+
+            return resultList;
+        }
+
+
+
+
+
+    </script>
+
+
+    <!-- Common Function -->
+    <script>
+        function formatDateTime(dateObj) {
+            // 檢查輸入是否為有效的 Date 物件
+            if (!(dateObj instanceof Date) || isNaN(dateObj)) {
+                return "Invalid Date";
+            }
+
+            // 輔助函式：確保數字是兩位數，不足則前面補零
+            const padToTwoDigits = (num) => {
+                return num.toString().padStart(2, '0');
+            };
+
+            // 取得各個日期時間部分
+            const year = dateObj.getFullYear();
+            // getMonth() 回傳 0-11，所以需要 +1
+            const month = padToTwoDigits(dateObj.getMonth() + 1);
+            const day = padToTwoDigits(dateObj.getDate());
+            const hours = padToTwoDigits(dateObj.getHours());
+            const minutes = padToTwoDigits(dateObj.getMinutes());
+            const seconds = padToTwoDigits(dateObj.getSeconds());
+
+            // 組合成目標格式字串
+            return `${year}/${month}/${day} ${hours}:${minutes}:${seconds}`;
+        }
+
+
+        function formatTime(dateObj) {
+            // 檢查輸入是否為有效的 Date 物件
+            if (!(dateObj instanceof Date) || isNaN(dateObj)) {
+                return "Invalid Date";
+            }
+
+            // 輔助函式：確保數字是兩位數，不足則前面補零
+            const padToTwoDigits = (num) => {
+                return num.toString().padStart(2, '0');
+            };
+
+            // 取得各個日期時間部分
+            const year = dateObj.getFullYear();
+            // getMonth() 回傳 0-11，所以需要 +1
+            const month = padToTwoDigits(dateObj.getMonth() + 1);
+            const day = padToTwoDigits(dateObj.getDate());
+            const hours = padToTwoDigits(dateObj.getHours());
+            const minutes = padToTwoDigits(dateObj.getMinutes());
+            const seconds = padToTwoDigits(dateObj.getSeconds());
+
+            // 組合成 09:26:15 格式字串
+            return `${hours}:${minutes}:${seconds}`;
+        }
+
+
+        function formatTimeHHMM(dateObj) {
+            // 檢查輸入是否為有效的 Date 物件
+            if (!(dateObj instanceof Date) || isNaN(dateObj)) {
+                return "Invalid Date";
+            }
+
+            // 輔助函式：確保數字是兩位數，不足則前面補零
+            const padToTwoDigits = (num) => {
+                return num.toString().padStart(2, '0');
+            };
+
+            // 取得各個日期時間部分
+            const year = dateObj.getFullYear();
+            // getMonth() 回傳 0-11，所以需要 +1
+            const month = padToTwoDigits(dateObj.getMonth() + 1);
+            const day = padToTwoDigits(dateObj.getDate());
+            const hours = padToTwoDigits(dateObj.getHours());
+            const minutes = padToTwoDigits(dateObj.getMinutes());
+            const seconds = padToTwoDigits(dateObj.getSeconds());
+
+            // 組合成 09:26:15 格式字串
+            return `${hours}:${minutes}`;
+        }
+
+
+
+
+
+        function calculateTimeDifference(date1, date2) {
+            // 1. 檢查輸入是否為有效的 Date 物件
+            if (!(date1 instanceof Date) || isNaN(date1) || !(date2 instanceof Date) || isNaN(date2)) {
+                return "Invalid Input";
+            }
+
+            // 2. 計算毫秒差 (使用 Math.abs 確保結果為正數，代表絕對時間差)
+            const diffInMilliseconds = Math.abs(date1.getTime() - date2.getTime());
+
+            // 3. 轉換為總秒數
+            // 1000 毫秒 = 1 秒
+            const totalSeconds = Math.floor(diffInMilliseconds / 1000);
+
+            // 4. 進行時、分、秒的計算
+            const seconds = totalSeconds % 60;
+            const totalMinutes = Math.floor(totalSeconds / 60);
+            const minutes = totalMinutes % 60;
+            const hours = Math.floor(totalMinutes / 60); // 小時數可能會超過 24
+
+            // 5. 輔助函式：確保數字是兩位數，不足則前面補零
+            const padToTwoDigits = (num) => {
+                return num.toString().padStart(2, '0');
+            };
+
+            // 6. 組合並輸出格式字串
+            // 注意：小時數 (hours) 雖然在 HH:mm:ss 格式中，但如果時間差超過 24 小時，它會顯示超過 24 的數字。
+            // 例如：50 小時 00 分 00 秒 => "50:00:00"
+            return `${padToTwoDigits(hours)}:${padToTwoDigits(minutes)}:${padToTwoDigits(seconds)}`;
+        }
+
+
+
+        let audioCtx = null;
+
+        function startNonSilentAudio() {
+            if (!window.AudioContext && !window.webkitAudioContext) return;
+
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+
+                // 1. 建立一個振盪器 (OscillatorNode) 來生成聲音
+                const oscillator = audioCtx.createOscillator();
+                // 🚨 修正點：使用一個極低頻率 (例如 20 Hz)，人耳通常難以察覺
+                oscillator.type = 'sine'; // 正弦波
+                oscillator.frequency.setValueAtTime(20, audioCtx.currentTime);
+
+                // 2. 建立增益節點 (Gain Node) 來控制音量
+                const gainNode = audioCtx.createGain();
+                // 🚨 修正點：維持一個極低但非零的音量 (0.005 或 0.01)
+                gainNode.gain.setValueAtTime(0.005, audioCtx.currentTime);
+
+                // 3. 連接節點: 振盪器 -> 增益 -> 目的地
+                oscillator.connect(gainNode).connect(audioCtx.destination);
+
+                // 4. 開始播放
+                oscillator.start(0);
+
+                console.log("非靜音音頻 (20Hz) 已啟動，嘗試防止計時器節流。");
+            }
+
+            // 在使用者互動時，確保 Context 狀態為 running
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().then(() => {
+                    console.log("AudioContext 已從 suspended 狀態恢復 (resume)。");
+                }).catch(err => {
+                    console.error("AudioContext 恢復失敗:", err);
+                });
+            }
+        }
+
+        function stopBackgroundTasks() {                
+            if (audioCtx && audioCtx.state !== 'closed') {
+                audioCtx.close();
+                audioCtx = null;
+                console.log("背景音頻已停止並釋放資源。");
+            }
+        }
+    </script>
+
+</body>
+</html>
