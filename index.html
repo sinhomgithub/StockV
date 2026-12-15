@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AllStock 2.0.0</title>
+    <title>AllStock 2.1.0</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -17,6 +17,18 @@
             /*box-sizing: border-box;*/ /* 讓 padding 不影響整體寬度 */
         }
     </style>
+
+    <style id="darkStyle" media="none">
+        body, textarea {
+            background-color: #000000;
+            color: #ffffff;
+        }
+        a {
+            background-color: #000000;
+            color: #ffff00;
+        }
+    </style>
+
     <script src="Scripts/jquery-1.9.1.min.js"></script>
     <script src="Scripts/appHelper.js?_=20260616001"></script>
 </head>
@@ -32,13 +44,13 @@
                 </select>
             </td>
             <td valign="top" style="width:99%;">
-                <input type="text" id="twStockTextBox" value="t00,2330,0050,00631L" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;"
+                <input type="text" id="twStockTextBox" value="t00,2330,0050,00631L" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;" autocomplete="off"
                        placeholder="請輸入您要讀取的 Stock 清單, 不同 Stock 代碼請用逗號分隔. (Ex: t00,2330,0050,00631L)" />
-                <input type="text" id="stockQTextBox" value="美元/台幣,道瓊工業,黃金" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"
+                <input type="text" id="stockQTextBox" value="美元/台幣,道瓊工業,黃金" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"  autocomplete="off"
                        placeholder="請輸入您要讀取的 Stock 清單, 不同 StockQ 代碼請用逗號分隔. (Ex: 美元/台幣,道瓊工業,黃金)" />
-                <input type="text" id="yahooStockTextBox" value="/future/WTX&,/quote/BTC-USD" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"
+                <input type="text" id="yahooStockTextBox" value="/future/WTX&,/quote/BTC-USD" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"  autocomplete="off"
                        placeholder="請輸入您要讀取的 Yahoo 商品, 將 URL 後面兩個字段輸入, 不同商品代碼請用逗號分隔. (Ex: /future/WTX&,/quote/BTC-USD)" />
-                <input type="text" id="yahooFinanceTextBox" value="" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"
+                <input type="text" id="yahooFinanceTextBox" value="" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"  autocomplete="off"
                        placeholder="請輸入您要讀取的 Yahoo 商品, 不同商品代碼請用逗號分隔. (Ex: AAPL,TSM)" />
             </td>
             <td style="width:1.0rem;">
@@ -51,7 +63,7 @@
     </table>
     
 
-    <table style="border:1px solid #B0B0B0; background-color: #F0F0F0; margin-bottom:0.1rem; " >
+    <table style="border:1px solid #B0B0B0; margin-bottom:0.1rem; " >
         <tr>
             <td valign="middle">
                 <button style="font-size:1.0rem;" onclick="readStock()">更新</button>
@@ -98,13 +110,38 @@
         <button onclick="copyResult();" style="font-size:1.0rem;">複製輸出</button>
         <label id="copyLabel">N/a</label>
     </div>
-    <div>
-        <label>精簡輸出
-            <input type="checkbox" id="simpleCheckBox"  />
+    <div style="margin-top: 0.2rem;">
+        <button onclick="sizeButton_Click();" style="font-size:1.0rem;">切換大小</button>
+        <button onclick="styleButton_Click();" style="font-size:1.0rem;">切換樣式</button>
+        <label>
+            精簡輸出
+            <input type="checkbox" id="simpleCheckBox" />
         </label>
     </div>
 
     <button onclick="testFunc();" style="font-size:1.0rem; display:none;">Test</button>
+
+    <script>
+
+        var m_FontSizeList = ["", "0.9rem", "1.0rem", "1.2rem", "1.3rem", "1.4rem", "1.5rem"];
+        var m_FontSizeIndex = 0;
+        function sizeButton_Click() {
+
+            m_FontSizeIndex++;
+            if (m_FontSizeIndex >= m_FontSizeList.length)
+                m_FontSizeIndex = 0;
+            var fontSize = m_FontSizeList[m_FontSizeIndex];
+
+            $("#responseArea").css("font-size", fontSize);
+        }
+
+        function styleButton_Click() {
+
+            // 使用 media 切換來達到預設無法啟動 style 的功能
+            darkStyle.media = darkStyle.media == "all" ? "none" : "all";
+
+        }        
+    </script>
 
     <script>
         var m_NoSleep = null;
@@ -602,12 +639,25 @@
             var txt = "";
 
             // TwStock =>
+            // 《2330》
             // 《2330 台積電》
             if (item.dataSource == 'TwStock') {
-                txt += "《" + item.stockId;
+                // stockId => tse_2330.tw => 2330
+                var stockId = item.stockId;
+                if (stockId.startsWith("tse_") == true && stockId.endsWith('.tw') == true) {
+                    stockId = stockId.split("_")[1]?.split(".")[0] ?? null;
+                }
+
+                txt += "《" + stockId;
                 if (item.stockName != "" && item.stockId != item.stockName)
                     txt += " " + item.stockName;
                 txt += "》";
+            }
+
+            // StockQ =>
+            // 《黃金》
+            if (item.dataSource == "StockQ") {
+                txt += "《" + item.stockId + "》";
             }
 
             // YahooStock => 
@@ -618,13 +668,7 @@
                     txt += "《" + item.stockName + "》";
                 else
                     txt += "《" + item.stockId + "》";
-            }
-
-            // StockQ =>
-            // 《黃金》
-            if (item.dataSource == "StockQ") {
-                 txt += "《" + item.stockId + "》";
-            }
+            }                     
 
             // YahooFinance =>
             // 《TSM Taiwan Semiconductor Manufacturing Company Limited》
