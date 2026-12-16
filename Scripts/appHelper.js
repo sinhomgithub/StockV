@@ -674,7 +674,9 @@ appHelper.checkNotifyTrigger = function(now, timeString, lastTriggerTime) {
     if (dateTime != "") {
 
         // 如果已經觸發過，則不觸發(除非使用者把最後觸發時間清除)
-        if (typeof (lastTriggerTime) != "undefined" && lastTriggerTime != null && lastTriggerTime != "") {
+        // ps. "1970/1/1 0:0:0.000" 代表未觸發
+        if (typeof (lastTriggerTime) != "undefined" && lastTriggerTime != null && lastTriggerTime != "" &&
+            lastTriggerTime instanceof Date && lastTriggerTime.getTime() > 0) {
             return false;
         }
 
