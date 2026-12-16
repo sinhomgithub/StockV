@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AllStock 2.1.0</title>
+    <title>AllStock 2.2.0</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -40,24 +40,28 @@
                     <option value="TwStock">TwStock</option>
                     <option value="StockQ">StockQ</option>
                     <option value="YahooStock">YahooStock</option>
-                    <option value="YahooFinance"">YahooFinance</option>
+                    <option value="YahooFinance">YahooFinance</option>
+                    <option value="TwExchange">TwExchange</option>
                 </select>
             </td>
             <td valign="top" style="width:99%;">
                 <input type="text" id="twStockTextBox" value="t00,2330,0050,00631L" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;" autocomplete="off"
                        placeholder="請輸入您要讀取的 Stock 清單, 不同 Stock 代碼請用逗號分隔. (Ex: t00,2330,0050,00631L)" />
-                <input type="text" id="stockQTextBox" value="美元/台幣,道瓊工業,黃金" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"  autocomplete="off"
+                <input type="text" id="stockQTextBox" value="美元/台幣,道瓊工業,黃金" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;" autocomplete="off"
                        placeholder="請輸入您要讀取的 Stock 清單, 不同 StockQ 代碼請用逗號分隔. (Ex: 美元/台幣,道瓊工業,黃金)" />
-                <input type="text" id="yahooStockTextBox" value="/future/WTX&,/quote/BTC-USD" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"  autocomplete="off"
+                <input type="text" id="yahooStockTextBox" value="/future/WTX&,/quote/BTC-USD" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;" autocomplete="off"
                        placeholder="請輸入您要讀取的 Yahoo 商品, 將 URL 後面兩個字段輸入, 不同商品代碼請用逗號分隔. (Ex: /future/WTX&,/quote/BTC-USD)" />
-                <input type="text" id="yahooFinanceTextBox" value="" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;"  autocomplete="off"
+                <input type="text" id="yahooFinanceTextBox" value="" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;" autocomplete="off"
                        placeholder="請輸入您要讀取的 Yahoo 商品, 不同商品代碼請用逗號分隔. (Ex: AAPL,TSM)" />
+                <input type="text" id="twExchangeTextBox" value="" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;" autocomplete="off"
+                       placeholder="請輸入您要讀取的交叉匯率, 不同交叉匯率請逗號分隔. (Ex: USD/TWD,TWD/JPY,AUD/JPY), 台銀支援的匯率: USD,HKD,GBP,AUD,CAD,SGD,CHF,JPY,ZAR,SEK,NZD,THB,PHP,IDR,EUR,KRW,VND,MYR,CNY" title="台銀支援的匯率: USD,HKD,GBP,AUD,CAD,SGD,CHF,JPY,ZAR,SEK,NZD,THB,PHP,IDR,EUR,KRW,VND,MYR,CNY" />
             </td>
             <td style="width:1.0rem;">
-                <a href="https://tw.stock.yahoo.com/" target="_blank" id="twStockLink">TwStock</a>
-                <a href="https://www.stockq.org/" target="_blank" id="stockQLink" style="display:none;">StockQ</a>
-                <a href="https://tw.stock.yahoo.com/quote/BTC-USD" target="_blank" id="yahooStockLink" style="display:none;">YahooStock</a>
-                <a href="https://finance.yahoo.com/" target="_blank" id="yahooFinanceLink" style="display:none;">YahooFinance</a>                
+                <a href="https://tw.stock.yahoo.com/" target="_blank" id="twStockLink" style="word-break: keep-all;" >TwStock</a>
+                <a href="https://www.stockq.org/" target="_blank" id="stockQLink" style="word-break: keep-all; display: none;">StockQ</a>
+                <a href="https://tw.stock.yahoo.com/quote/BTC-USD" target="_blank" id="yahooStockLink" style="word-break: keep-all; display: none;">YahooStock</a>
+                <a href="https://finance.yahoo.com/" target="_blank" id="yahooFinanceLink" style="word-break: keep-all; display: none;">YahooFinance</a>
+                <a href="https://rate.bot.com.tw/xrt?Lang=zh-TW" target="_blank" id="twExchangeLink" style="word-break: keep-all; display: none;">台銀匯率</a>
             </td>
         </tr>
     </table>
@@ -171,6 +175,9 @@
             $("#yahooFinanceTextBox").css("display", "none");
             $("#yahooFinanceLink").css("display", "none");
 
+            $("#twExchangeTextBox").css("display", "none");
+            $("#twExchangeLink").css("display", "none");
+
             switch ($("#dataSourceSelect").val()) {
                 case "TwStock":
                     $("#twStockTextBox").css("display", "");
@@ -187,6 +194,10 @@
                 case "YahooFinance":
                     $("#yahooFinanceTextBox").css("display", "");
                     $("#yahooFinanceLink").css("display", "");
+                    break;
+                case "TwExchange":
+                    $("#twExchangeTextBox").css("display", "");
+                    $("#twExchangeLink").css("display", "");
                     break;
             }
         }
@@ -303,6 +314,40 @@
                 var stockId = oldItem.stockId;
                 var previousClosePrice = oldItem.previousClosePrice;
                 var currentPrice = previousClosePrice;
+                
+                // TwStock =>  tse_2330.tw => 2330                
+                if (oldItem.dataSource == 'TwStock') {
+                    // stockId => tse_2330.tw => 2330                    
+                    if (stockId.startsWith("tse_") == true && stockId.endsWith('.tw') == true) {
+                        stockId = stockId.split("_")[1]?.split(".")[0] ?? null;
+                    }
+                }
+
+                // StockQ => 黃金
+                if (oldItem.dataSource == "StockQ") {
+                }
+
+                // YahooStock => 
+                // https://tw.stock.yahoo.com/quote/BTC-USD => BTC-USD                
+                if (oldItem.dataSource == 'YahooStock') {
+                    if (stockId.indexOf('/') != -1) {
+                        // 取出最後一段 token
+                        try {
+                            const segments = new URL(stockId).pathname.split("/").filter(Boolean);
+                            stockId = segments.at(-1) ?? "";
+                        } catch {                            
+                        }
+                    }
+                }
+
+                // YahooFinance => TSM                
+                if (oldItem.dataSource == 'YahooFinance') {
+                }
+
+                // TwExchange => USD/TWD
+                if (oldItem.dataSource == 'USD/TWD') {
+                }
+
 
                 if (oldItem.currentPrice != "")
                     currentPrice = oldItem.currentPrice;
@@ -396,6 +441,12 @@
                     var txt = oldStockPackage.yahooFinanceIdList.join(",");
                     document.getElementById("yahooFinanceTextBox").value = txt;
                 }
+
+                // TwExchange
+                if (typeof (oldStockPackage.twExchangeIdList) != "undefined") {
+                    var txt = oldStockPackage.twExchangeIdList.join(",");
+                    document.getElementById("twExchangeTextBox").value = txt;
+                }
             }
 
 
@@ -481,9 +532,10 @@
             var stockQText = $("#stockQTextBox").val();
             var yahooStockText = $("#yahooStockTextBox").val();
             var yahooFinanceText = $("#yahooFinanceTextBox").val();
+            var twExchangeText = $("#twExchangeTextBox").val();
 
             if (twStockText == '' && stockQText == '' && yahooStockText == '') {
-                alert("請輸入至少一筆 TwStock, StockQ, YahooStock 或者 YahooFinance 的 StockId, 若有多筆請用逗號分隔 !");
+                alert("請輸入至少一筆 TwStock, StockQ, YahooStock, YahooFinance 或者 TwExchange 的 StockId, 若有多筆請用逗號分隔 !");
                 return;
             }
 
@@ -520,6 +572,14 @@
                     yahooFinanceIdList.push(stockId);
             }
 
+            var twExchangeItems = twExchangeText.split(",");
+            var twExchangeIdList = [];
+            for (var i = 0; i < twExchangeItems.length; i++) {
+                var stockId = twExchangeItems[i].trim();
+                if (stockId)
+                    twExchangeIdList.push(stockId);
+            }
+
 
 
 
@@ -529,7 +589,7 @@
 
             responseArea.value = "Read Stock ... " + twStockIdList.join(",") + " " + stockQIdList.join(",") + " " + yahooStockIdList.join(",");
 
-            fetchStockData(twStockIdList, stockQIdList, yahooStockIdList, yahooFinanceIdList, function (error, stockData) {
+            fetchStockData(twStockIdList, stockQIdList, yahooStockIdList, yahooFinanceIdList, twExchangeIdList, function (error, stockData) {
                 if (error) {
                     // 顯示錯誤訊息
                     responseArea.value = "錯誤：" + error.message;
@@ -610,6 +670,7 @@
                     oldStockPackage.stockQIdList = stockQIdList;
                     oldStockPackage.yahooStockIdList = yahooStockIdList;
                     oldStockPackage.yahooFinanceIdList = yahooFinanceIdList;
+                    oldStockPackage.twExchangeIdList = twExchangeIdList;
                     oldStockPackage.lastTime = new Date();
                     oldStockPackage.data = o;
 
@@ -677,6 +738,12 @@
                 if (item.stockName)
                     txt += " " + item.stockName;
                 txt += "》";
+            }
+
+            // TwExchange =>
+            // 《USD/TWD》
+            if (item.dataSource == 'TwExchange') {
+                txt += "《" + item.stockId + "》";
             }
             
 
@@ -746,7 +813,7 @@
     <!-- 資料來源 讀取功能 -->
     <script>
 
-        async function fetchStockData(twstockIdList, stockqIdList, yahoostockIdList, yahoofinanceIdList, callback) {
+        async function fetchStockData(twstockIdList, stockqIdList, yahoostockIdList, yahoofinanceIdList, twexchangeIdList, callback) {
 
             // callback(err, stockData)
 
@@ -798,6 +865,17 @@
                     stockId = stockId;
                     requestList.push({
                         stockType: 'YahooFinance',
+                        stockId: stockId
+                    });
+                }
+            }
+
+            if (twexchangeIdList) {
+                for (var i = 0; i < twexchangeIdList.length; i++) {
+                    var stockId = twexchangeIdList[i];
+                    stockId = stockId;
+                    requestList.push({
+                        stockType: 'TwExchange',
                         stockId: stockId
                     });
                 }
