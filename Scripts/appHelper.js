@@ -499,30 +499,50 @@ appHelper.saveStockPackage = function(o) {
     //    "lastTime": "2026-02-05T02:07:56.897Z",
     //    "data": [
     //        {
-    //            "DataSource": "TwStock",
-    //            "StockId": "t00",
-    //            "StockName": "發行量加權股價指數",
-    //            "CurrentPrice": 31871.69,
-    //            "PreviousClosePrice": 32289.81
+    //            "dataSource": "TwStock",
+    //            "stockId": "t00",
+    //            "stockName": "發行量加權股價指數",
+    //            "currentPrice": 31871.69,
+    //            "previousClosePrice": 32289.81
     //        },
     //        {
-    //            "DataSource": "TwStock",
-    //            "StockId": "2330",
-    //            "StockName": "台積電",
-    //            "CurrentPrice": 1760,
-    //            "PreviousClosePrice": 1785
+    //            "dataSource": "TwStock",
+    //            "stockId": "2330",
+    //            "stockName": "台積電",
+    //            "currentPrice": 1760,
+    //            "previousClosePrice": 1785
     //        },
     //        {
-    //            "DataSource": "StockQ",
-    //            "StockId": "美元/台幣",
-    //            "StockName": "美元/台幣",
-    //            "CurrentPrice": 31.644,
-    //            "PreviousClosePrice": 31.682
+    //            "dataSource": "StockQ",
+    //            "stockId": "美元/台幣",
+    //            "stockName": "美元/台幣",
+    //            "currentPrice": 31.644,
+    //            "previousClosePrice": 31.682
     //        }
     //    ],
     //    "autoUpdate": 300,
-    //    scheduleList: [
+    //    "scheduleList": [
     //        { itemName: "吃飯通知", triggerTime: "11:50", autoClose: false, itemText: "準備該吃飯囉, 吃飯前先去上廁所一下 !", lastTriggerTime: "2026-02-11T01:50:49.458Z" }
+    //    ],
+    //    categoryList: [
+    //        { 
+    //            categoryName: "我的商品",
+    //            twStockIdList: ["t00", "0050"],
+    //            stockQIdList: ["美元/台幣","黃金"],
+    //            twStockIdList: ["/future/WTX&","/quote/BTC-USD"],
+    //            twFinanceIdList: ["TSM","NVDA"],
+    //            twExchangeIdList: ["USD/TWD","AUD/JPY"],
+    //            "lastTime": "2026-02-05T02:07:56.897Z",
+    //            data: [
+    //                {
+    //                    "dataSource": "TwStock",
+    //                    "stockId": "t00",
+    //                    "stockName": "發行量加權股價指數",
+    //                    "currentPrice": 31871.69,
+    //                    "previousClosePrice": 32289.81
+    //                }
+    //            ]
+    //       }
     //   ]
     //}
     
@@ -532,7 +552,21 @@ appHelper.saveStockPackage = function(o) {
 
 // 讀取 StockPackage
 appHelper.loadStockPackage = function() {
-    var stockPackage = {};
+    var stockPackage = {
+        categoryList: [
+            {
+                categoryName: "我的商品",
+                twStockIdList: ["t00", "0050", "00631L", "00713"],
+                stockQIdList: ["黃金"],
+                yahooStockIdList: ["/future/WTX&", "/quote/BTC-USD"],
+                yahooFinanceIdList: ["TSM", "NVDA", "ANT"],
+                twExchangeIdList: ["USD/JPY"],
+                data: []
+            }
+        ]
+    };
+
+
     try {
         var json = localStorage.getItem("ALLSTOCK_SAVE1");
         var o = JSON.parse(json);
@@ -550,8 +584,26 @@ appHelper.loadStockPackage = function() {
             }
         }
 
+        // 解序列化 categoryList 裡所有的 lastTime 屬性
+        for (var i = 0; i < o.categoryList.length; i++) {
+            o.categoryList[i].lastTime = new Date(o.categoryList[i].lastTime);
+        }
 
         stockPackage = o;
+        // 如果 categoryList 是空的，則建立一筆空的資料，並且塞入 大盤跟 0050 兩筆資料。
+        if (!stockPackage.categoryList) {
+            stockPackage.categoryList = [
+                {
+                    categoryName: "我的商品",
+                    twStockIdList: ["t00", "0050", "00631L", "00713"],
+                    stockQIdList: ["黃金"],
+                    yahooStockIdList: ["/future/WTX&", "/quote/BTC-USD"],
+                    yahooFinanceIdList: ["TSM", "NVDA", "ANT"],
+                    twExchangeIdList: ["USD/JPY"],
+                    data: []
+                }
+            ];
+        }
 
     } catch (e) {
     }
