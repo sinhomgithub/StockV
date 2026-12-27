@@ -524,6 +524,7 @@ appHelper.saveStockPackage = function(o) {
     //    "scheduleList": [
     //        { itemName: "吃飯通知", triggerTime: "11:50", autoClose: false, itemText: "準備該吃飯囉, 吃飯前先去上廁所一下 !", lastTriggerTime: "2026-02-11T01:50:49.458Z" }
     //    ],
+    //    categoryIndex: 0,
     //    categoryList: [
     //        { 
     //            categoryName: "我的商品",
@@ -563,7 +564,8 @@ appHelper.loadStockPackage = function() {
                 twExchangeIdList: ["USD/JPY"],
                 data: []
             }
-        ]
+        ],
+        categoryIndex: 0
     };
 
 
