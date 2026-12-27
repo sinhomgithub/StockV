@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AllStock 3.0.0</title>
+    <title>StockV 3.0.0</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -68,6 +68,13 @@
                        placeholder="請輸入您要讀取的 Yahoo 商品, 不同商品代碼請用逗號分隔. (Ex: AAPL,TSM)" />
                 <input type="text" id="twExchangeTextBox" value="" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;display:none;" autocomplete="off"
                        placeholder="請輸入您要讀取的交叉匯率, 不同交叉匯率請用逗號分隔. (Ex: USD/TWD,TWD/JPY,AUD/JPY), 台銀支援的匯率: USD,HKD,GBP,AUD,CAD,SGD,CHF,JPY,ZAR,SEK,NZD,THB,PHP,IDR,EUR,KRW,VND,MYR,CNY" title="台銀支援的匯率: USD,HKD,GBP,AUD,CAD,SGD,CHF,JPY,ZAR,SEK,NZD,THB,PHP,IDR,EUR,KRW,VND,MYR,CNY" />
+            </td>
+            <td>
+                <button id="twStockIdButton" style="font-size: 1.0rem;height:2.2rem; word-break: keep-all;" onclick="location.href = './edit_twstock.html';">編輯</button>
+                <button id="stockQIdButton" style="font-size: 1.0rem;height:2.2rem; word-break: keep-all;display:none;" onclick="location.href = './edit_stockq.html';">編輯</button>
+                <button id="yahooStockIdButton" style="font-size: 1.0rem;height:2.2rem; word-break: keep-all;display:none;" onclick="location.href = './edit_yahoostock.html';">編輯</button>
+                <button id="yahooFinanceIdButton" style="font-size: 1.0rem;height:2.2rem; word-break: keep-all;display:none;" onclick="location.href = './edit_yahoofinance.html';">編輯</button>
+                <button id="twExchangeIdButton" style="font-size: 1.0rem;height:2.2rem; word-break: keep-all;display:none;" onclick="location.href = './edit_twexchange.html';">編輯</button>
             </td>
             <td style="width:1.0rem;">
                 <a href="https://tw.stock.yahoo.com/" target="_blank" id="twStockLink" style="word-break: keep-all;">TwStock</a>
@@ -190,6 +197,7 @@
         function categorySelect_OnChange() {
 
             var package = appHelper.loadStockPackage();
+            var categoryIndex = typeof (package.categoryIndex) == "number" ? package.categoryIndex : 0;
 
             var val = $("#categorySelect").val();
 
@@ -197,7 +205,7 @@
             if (val == "add") {
                 var categoryNameText = prompt('請輸入要新增的分類名稱 (商品資訊異動必須要按 [更新] 才會寫入 !)', '');
                 if (categoryNameText == null || categoryNameText == '') {
-                    $("#categorySelect").val(m_categoryLastValue);  // 如果取消，則切回前一個項目
+                    $("#categorySelect").val(categoryIndex);  // 如果取消，則切回前一個項目
                     console.log("取消新增 !");
                     return;
                 }
@@ -217,7 +225,12 @@
                 appHelper.saveStockPackage(package);
                 console.log('categorySelect_OnChange() : 新增分類成功, categoryName=' + categoryNameText, appendCategory);
 
-                m_categoryLastValue = package.categoryList.length - 1;  // 切換到新的分類
+                categoryIndex = package.categoryList.length - 1;  // 切換到新的分類
+
+                package.categoryIndex = categoryIndex;
+                package.savedData();    // 儲存參數
+
+
                 renderCategory();      // Render 分類
 
                 setStatus('新增分類成功, categoryName=' + categoryNameText);
@@ -227,16 +240,16 @@
 
             // 更名目前的分類
             if (val == "modify") {
-                var oldCategoryName = package.categoryList[m_categoryLastValue].categoryName;
+                var oldCategoryName = package.categoryList[categoryIndex].categoryName;
 
                 var categoryNameText = prompt('請輸入要修改的分類名稱', oldCategoryName);
                 if (categoryNameText == null || categoryNameText == '') {
-                    $("#categorySelect").val(m_categoryLastValue);  // 如果取消，則切回前一個項目
+                    $("#categorySelect").val(categoryIndex);  // 如果取消，則切回前一個項目
                     console.log("取消更名 !");
                     return;
                 }
 
-                package.categoryList[m_categoryLastValue].categoryName = categoryNameText;
+                package.categoryList[categoryIndex].categoryName = categoryNameText;
                 appHelper.saveStockPackage(package);
                 console.log('categorySelect_OnChange() : 分類更名成功, categoryName=' + categoryNameText, appendCategory);
 
@@ -250,30 +263,31 @@
 
             // 刪除目前的分類
             if (val == "delete") {
-                var oldCategoryName = package.categoryList[m_categoryLastValue].categoryName;
+                var oldCategoryName = package.categoryList[categoryIndex].categoryName;
 
                 if (package.categoryList.length <= 1) {
                     console.log("只剩一個分類，不能刪除.");
                     alert('這是最後一個分類，不能刪除 !');
 
                     // 切回前一個項目
-                    $("#categorySelect").val(m_categoryLastValue);
+                    $("#categorySelect").val(categoryIndex);
                     return;
                 }
 
                 if (confirm('你確定要刪除這個分類嗎 ?') == false) {
                     console.log("取消刪除.");
                     // 如果取消，則切回前一個項目
-                    $("#categorySelect").val(m_categoryLastValue);
+                    $("#categorySelect").val(categoryIndex);
                     return;
                 }
 
-                package.categoryList.splice(m_categoryLastValue, 1);        // 刪除目前選取的分類
+                package.categoryList.splice(categoryIndex, 1);        // 刪除目前選取的分類
+
+                if (categoryIndex >= package.categoryList.length)
+                    categoryIndex = package.categoryList.length - 1;
+
                 appHelper.saveStockPackage(package);
                 console.log('categorySelect_OnChange() : 分類刪除成功, categoryName=' + oldCategoryName);
-
-                if (m_categoryLastValue >= package.categoryList.length)
-                    m_categoryLastValue = package.categoryList.length - 1;
 
                 renderCategory();       // Render 分類
                 renderCategoryValue();  // Render Category 的商品設定
@@ -287,7 +301,7 @@
             if (val == "export") {
 
                 if (confirm("你確定要匯出(下載)設定嗎? (所有分類，並包含行事曆)") == false) {
-                    $("#categorySelect").val(m_categoryLastValue);  // 如果取消，則切回前一個項目
+                    $("#categorySelect").val(categoryIndex);  // 如果取消，則切回前一個項目
                     console.log("取消匯出 !");
                     return;                    
                 }
@@ -300,7 +314,7 @@
 
                 console.log("categorySelect_OnChange() : 設定 [" + fileName + "] 已下載.", package);
 
-                $("#categorySelect").val(m_categoryLastValue);  // 如果取消，則切回前一個項目                
+                $("#categorySelect").val(categoryIndex);  // 則切回前一個項目
                 return;
             }
 
@@ -310,15 +324,11 @@
                 // 清空前一次選擇的紀錄，確保連續選同一個檔案時仍會觸發 change 事件
                 var fileInput = document.getElementById('importFile');
                 fileInput.value = '';
-                fileInput.click();
-                                               
+                fileInput.click();                                               
 
-                $("#categorySelect").val(m_categoryLastValue);  // 切回前一個項目                
+                $("#categorySelect").val(categoryIndex);  // 切回前一個項目
                 return;
             }
-
-
-
 
             // 如果挑選某個 Option
             var currentCategoryName = $('#categorySelect option:selected').text();
@@ -328,7 +338,12 @@
             $('#categorySelect option:eq(' + modifyIndex + ')').text('* 更名 - [' + currentCategoryName + ']');
             $('#categorySelect option:eq(' + deleteIndex + ')').text('* 刪除 - [' + currentCategoryName + ']');
 
-            m_categoryLastValue = $("#categorySelect").val();   // 儲存最後選取的 Option Value
+            categoryIndex = $("#categorySelect").val();   // 儲存最後選取的 Option Value
+
+            // 儲存最後選取的 categoryIndex
+            categoryIndex = parseInt(categoryIndex, 10);
+            package.categoryIndex = categoryIndex;
+            appHelper.saveStockPackage(package);
 
             renderCategoryValue();  // Render Category 的商品設定
 
@@ -339,6 +354,9 @@
         async function importFile_OnChange() {
             const file = event.target.files?.[0];
             if (!file) return;
+
+            var package = appHelper.loadStockPackage();            
+            var categoryIndex = typeof (package.categoryIndex) == "number" ? package.categoryIndex : 0;
 
             try {
                 const text = await file.text();
@@ -362,14 +380,14 @@
 
                 var str = prompt('你確定要匯入設定嗎 ? 這將會覆蓋你現有的所有設定 !\r\n如果你確定要執行請輸入: ' + code);
                 if (str == null || str == '') {
-                    $("#categorySelect").val(m_categoryLastValue);  // 如果取消，則切回前一個項目
+                    $("#categorySelect").val(categoryIndex);  // 如果取消，則切回前一個項目
                     console.log("取消匯入 !");
                     return;
                 }
 
                 if (str != code) {
                     alert('確認碼輸入錯誤 !');
-                    $("#categorySelect").val(m_categoryLastValue);  // 如果取消，則切回前一個項目
+                    $("#categorySelect").val(categoryIndex);  // 如果取消，則切回前一個項目
                     console.log("確認碼輸入錯誤, 取消匯入 !");
                     return;
                 }
@@ -391,7 +409,8 @@
         function renderCategoryValue() {
 
             var package = appHelper.loadStockPackage();
-            var category = package.categoryList[m_categoryLastValue];   // 取得目前的 Category
+            var categoryIndex = typeof (package.categoryIndex) == "number" ? package.categoryIndex : 0;
+            var category = package.categoryList[categoryIndex];   // 取得目前的 Category
 
             // TwStock
             $("#twStockTextBox").val('');
@@ -429,29 +448,35 @@
 
         function renderCategory() {
 
-            var package = appHelper.loadStockPackage();
+            var package = appHelper.loadStockPackage();                        
             var categoryList = package.categoryList;
+            // 設定選取的 Category
+            var categoryIndex = typeof (package.categoryIndex) == "number" ? package.categoryIndex : 0;
+            if (categoryIndex < 0) categoryIndex = 0;
+            if (categoryIndex >= categoryList.length) categoryIndex = categoryList.length - 1;
 
             $("#categorySelect").empty();
             var lastCategoryName = "";
             for (var i = 0; i < categoryList.length; i++) {
-                var category = categoryList[i];
-                var b = false;
-                if (i == m_categoryLastValue) {
-                    b = true;
-                    lastCategoryName = category.categoryName;
-                }
+                var category = categoryList[i];                
                 $("#categorySelect").append($('<option>', {
                     value: i,
-                    text: category.categoryName,
-                    selected: b
+                    text: category.categoryName,                    
                 }));
-            }
+
+                if (i == categoryIndex)
+                    lastCategoryName = category.categoryName;
+            }            
+
             $("#categorySelect").append($('<option>', { value: 'add', text: '* 新增' }));
             $("#categorySelect").append($('<option>', { value: 'modify', text: '* 更名 - [' + lastCategoryName + "]" }));
             $("#categorySelect").append($('<option>', { value: 'delete', text: '* 刪除 - [' + lastCategoryName + "]" }));
             $("#categorySelect").append($('<option>', { value: 'export', text: '* 匯出設定' }));
-            $("#categorySelect").append($('<option>', { value: 'import', text: '* 匯入設定' }));            
+            $("#categorySelect").append($('<option>', { value: 'import', text: '* 匯入設定' }));
+
+            
+
+            $("#categorySelect").val(categoryIndex);
         }
 
 
@@ -462,39 +487,49 @@
         function dataSourceSelect_OnChange() {
             $("#twStockTextBox").css("display", "none");
             $("#twStockLink").css("display", "none");
+            $("#twStockIdButton").css("display", "none");
 
             $("#stockQTextBox").css("display", "none");
             $("#stockQLink").css("display", "none");
+            $("#stockQIdButton").css("display", "none");
 
             $("#yahooStockTextBox").css("display", "none");
             $("#yahooStockLink").css("display", "none");
+            $("#yahooStockIdButton").css("display", "none");
 
             $("#yahooFinanceTextBox").css("display", "none");
             $("#yahooFinanceLink").css("display", "none");
+            $("#yahooFinanceIdButton").css("display", "none");
 
             $("#twExchangeTextBox").css("display", "none");
             $("#twExchangeLink").css("display", "none");
+            $("#twExchangeIdButton").css("display", "none");
 
             switch ($("#dataSourceSelect").val()) {
                 case "TwStock":
                     $("#twStockTextBox").css("display", "");
                     $("#twStockLink").css("display", "");
+                    $("#twStockIdButton").css("display", "");
                     break;
                 case "StockQ":
                     $("#stockQTextBox").css("display", "");
                     $("#stockQLink").css("display", "");
+                    $("#stockQIdButton").css("display", "");
                     break;
                 case "YahooStock":
                     $("#yahooStockTextBox").css("display", "");
                     $("#yahooStockLink").css("display", "");
+                    $("#yahooStockIdButton").css("display", "");                    
                     break;
                 case "YahooFinance":
                     $("#yahooFinanceTextBox").css("display", "");
                     $("#yahooFinanceLink").css("display", "");
+                    $("#yahooFinanceIdButton").css("display", "");
                     break;
                 case "TwExchange":
                     $("#twExchangeTextBox").css("display", "");
                     $("#twExchangeLink").css("display", "");
+                    $("#twExchangeIdButton").css("display", "");
                     break;
             }
         }
@@ -586,8 +621,9 @@
                 return;
             }
 
-            var oldStockPackage = appHelper.loadStockPackage();
-            var category = oldStockPackage.categoryList[m_categoryLastValue];   // 取出目前的分類
+            var oldStockPackage = appHelper.loadStockPackage();            
+            var categoryIndex = typeof (oldStockPackage.categoryIndex) == "number" ? oldStockPackage.categoryIndex : 0;
+            var category = oldStockPackage.categoryList[categoryIndex];   // 取出目前的分類
 
             // 輪播順序
             // 0 => 第 0 個訂閱 Ex: "0050▽3.80%"
@@ -720,7 +756,8 @@
 
             responseArea.value = "No data, please read new data."
 
-            var category = oldStockPackage.categoryList[m_categoryLastValue];
+            var categoryIndex = typeof (oldStockPackage.categoryIndex) == "number" ? oldStockPackage.categoryIndex : 0;
+            var category = oldStockPackage.categoryList[categoryIndex];
 
 
             if (typeof (category.lastTime) != "undefined") {
@@ -734,6 +771,12 @@
                 console.log("load autoUpdate=" + oldStockPackage.autoUpdate);
             }
 
+            // 如果預設需要切換 dataSource
+            var dataSource = appHelper.getUrlParameter("dataSource");
+            if (typeof (dataSource) != "undefined") {
+                $("#dataSourceSelect").val(dataSource).change();
+                console.log("Initial change to " + dataSource);
+            }
 
             m_downCountTimer = window.setInterval(downCountTimerProc, 1000);
         }
@@ -854,6 +897,7 @@
             var responseArea = document.getElementById("responseArea");
 
             var oldStockPackage = appHelper.loadStockPackage(); // 讀取上次的儲存結果
+            var categoryIndex = typeof (oldStockPackage.categoryIndex) == "number" ? oldStockPackage.categoryIndex : 0;
 
             responseArea.value = "Read Stock ... " + twStockIdList.join(",") + " " + stockQIdList.join(",") + " " + yahooStockIdList.join(",");
 
@@ -881,14 +925,15 @@
                         //    "previousClosePrice": 1785
                         //}
 
+                        
 
                         // 讀取上一次的 Stock 資料
                         var oldItem = null;
-                        var oldData = oldStockPackage.categoryList[m_categoryLastValue].data;
+                        var oldData = oldStockPackage.categoryList[categoryIndex].data;
 
-                        if (typeof (oldStockPackage) != "undefined" && oldStockPackage != null && typeof (oldStockPackage.categoryList[m_categoryLastValue].data) != "undefined") {
+                        if (typeof (oldStockPackage) != "undefined" && oldStockPackage != null && typeof (oldStockPackage.categoryList[categoryIndex].data) != "undefined") {
 
-                            var oldData = oldStockPackage.categoryList[m_categoryLastValue].data;
+                            var oldData = oldStockPackage.categoryList[categoryIndex].data;
 
                             // 找出相符的 Item
                             for (var j = 0; j < oldData.length; j++) {
@@ -925,7 +970,7 @@
 
                     }
 
-                    var category = oldStockPackage.categoryList[m_categoryLastValue];
+                    var category = oldStockPackage.categoryList[categoryIndex];
 
                     if (typeof (category.lastTime) != "undefined") {
 
@@ -965,6 +1010,12 @@
 
 
         function StockToText(item, oldItem) {
+
+            // 避免沒有 currentPrice, previousClosePrice 造成錯誤，所以給予初始值
+            if (typeof (item.currentPrice) == "undefined") item.currentPrice = 0;
+            if (typeof (item.previousClosePrice) == "undefined") item.previousClosePrice = 0;
+
+
             // 商品: 2330 台積電
             // 目前: 1475.000 (▲ 10.0000) (0.6849%)
             // 漲跌: ▲ 15.0000 (1.0273%)
