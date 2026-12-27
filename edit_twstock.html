@@ -1,0 +1,239 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TwStock Edit</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 1.0rem;
+        }
+
+        textarea {
+            width: 96%;
+            height: 40.0rem;
+            padding: 0.8rem;
+            /*box-sizing: border-box;*/ /* 讓 padding 不影響整體寬度 */
+        }
+    </style>
+
+    <style id="darkStyle" media="none">
+        body, textarea {
+            background-color: #000000;
+            color: #ffffff;
+        }
+        a {
+            background-color: #000000;
+            color: #ffff00;
+        }
+    </style>
+
+    <script src="Scripts/jquery-1.9.1.min.js"></script>
+    <script src="Scripts/appHelper.js?_=20261220_001"></script>
+</head>
+<body>
+    <table width="100%" border="0">
+        <tr>
+            <td style="width:1px;" valign="middle">
+                <a href="./index.html?dataSource=TwStock" style="font-size:1.0rem;">Back</a>
+            </td>
+            <td valign="top" style="width:99%;">
+                <input type="text" id="stockIdTextBox" value="" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;" autocomplete="off"
+                       placeholder="請輸入您要讀取的 Stock 清單, 不同 Stock 代碼請用逗號分隔. (Ex: t00,2330,0050,00631L)" />
+            </td>
+            <td>
+                <input type="button" value="清除" style="font-size:1.0rem; height:2.0rem;" onclick="clearButton_Click();" />
+            </td>
+            <td style="width:1.0rem;">
+                <a href="https://tw.stock.yahoo.com/" target="_blank" id="twStockLink" style="word-break: keep-all;">TwStock</a>
+            </td>
+        </tr>
+        <tr>
+            <td></td>
+            <td>
+                <button style="font-size:1.0rem;" onclick="saveButton_Click();">儲存</button>
+                <label id="statusLabel"><font style="color:red;">ps. 異動商品清單，記得按 [儲存]  !</font></label>
+            </td>
+        </tr>
+    </table>
+    <hr />
+    <label style="font-size:1.0rem;" >點擊以下按鈕以加入需要的商品代號:</label>
+    <div id="productDiv">
+    </div>
+    <br />
+
+    <script type="text/template" id="productTemplate">
+        <button style="font-size:1.0rem;margin:0.25rem;" value="" />
+    </script>
+
+
+    <!-- 主要 Function -->
+    <script>
+
+
+
+
+        function initialForm() {
+
+            var categoryIndex = appHelper.getUrlParameter("categoryIndex");
+            if (!categoryIndex)
+                categoryIndex = 0;
+
+            var oldStockPackage = appHelper.loadStockPackage();
+            var categoryIndex = typeof (oldStockPackage.categoryIndex) == "number" ? oldStockPackage.categoryIndex : 0;
+            console.log("Initial data.");
+            console.log("categoryIndex=" + categoryIndex, oldStockPackage);
+
+
+            var category = oldStockPackage.categoryList[categoryIndex];
+            console.log(category);
+
+            $("#stockIdTextBox").val(category.twStockIdList.join(","));
+
+
+            renderStockList();
+        }
+
+        initialForm();
+
+        function renderStockList() {
+
+            var html = $("#productTemplate").html().trim();
+
+            var stockList = [
+                "","指數",
+                "t00", "發行量加權股價指數",                
+                "0050", "元大台灣50",
+                "006208", "富邦台50",
+                "0052", "富邦科技",                
+                "","槓桿",
+                "00631L", "元大台灣50正2",
+                "00663L", "國泰臺灣加權正2",
+                "00675L", "富邦臺灣加權正2",
+                "00685L", "群益臺灣加權正2",                
+                "00632R", "元大台灣50反1",
+                "00635U", "期元大S&P黃金",
+                "00708L", "期元大S&P黃金正2",
+                "00674R", "期元大S&P黃金反1",
+                "","高股息",
+                "0056", "元大高股息",
+                "00919", "群益台灣精選高息",
+                "00878", "國泰永續高股息",
+                "00713", "元大台灣高息低波",
+                "", "美股",
+                "00646", "元大S&P500",                                
+                "00924", "復華S&P500成長",
+                "00662", "富邦NASDAQ",
+                "00757", "統一FANG+",
+                "00668", "國泰美國道瓊",                
+                "", "其他",
+                "2330", "台積電",
+                "2454", "聯發科",
+                "2317", "鴻海",
+                "2308", "台達電",
+                "1303", "南亞",
+                "2881", "富邦金",
+                "2002", "中鋼",
+                "2412", "中華電",
+                "7765", "中華資安",
+                "2327", "國巨",
+                "3481", "群創",
+                "2409", "友達",
+                "6116", "彩晶",
+                "2603", "長榮",
+                "2609", "陽明",
+                "2615", "萬海",
+                "2408", "南亞科",
+                "2344", "華邦電",
+                "2337", "旺宏",
+                "6770", "力積電",                
+            ];
+
+            for (var i = 0; i < stockList.length / 2; i++) {
+                var stockId = stockList[i * 2 + 0];
+                var stockName = stockList[i * 2 + 1];
+
+                // 如果是分類
+                if (stockId == "") {
+                    var label = $("<label style=\"font-size:1.0rem;\" />");
+                    label.text(stockName);
+                    $("#productDiv").append("<br/>\r\n");
+                    $("#productDiv").append(label);
+                    $("#productDiv").append("<br/>\r\n");
+                    continue;
+                }
+
+                var o = $(html);
+                o.val(stockId);
+                o.text(stockId + " " + stockName);
+                o.click(product_Click);
+
+                $("#productDiv").append(o);
+            }
+
+        }
+
+        function clearButton_Click() {
+            $("#stockIdTextBox").val("");
+        }
+
+        function product_Click() {
+            var o = $(this);
+            var stockId = o.val();
+            var stockName = o.text();
+
+            var txt = $("#stockIdTextBox").val();   // 取出輸入盒的字串
+
+            if (txt != "" && txt.endsWith(",") == false) {
+                txt += ",";
+            }
+
+            txt += stockId;
+
+            $("#stockIdTextBox").val(txt);     // 寫回 StockId 清單
+        }
+
+
+
+        function saveButton_Click() {
+
+            var oldStockPackage = appHelper.loadStockPackage();
+            var categoryIndex = typeof (oldStockPackage.categoryIndex) == "number" ? oldStockPackage.categoryIndex : 0;
+
+            var stockItems = $("#stockIdTextBox").val().split(",");
+            var stockIdList = [];
+            for (var i = 0; i < stockItems.length; i++) {
+                var stockId = stockItems[i].trim();
+                if (stockId)
+                    stockIdList.push(stockId);
+            }
+
+            oldStockPackage.categoryList[categoryIndex].twStockIdList = stockIdList;
+            appHelper.saveStockPackage(oldStockPackage);
+
+            location.href = "./index.html?dataSource=TwStock&_=" + (new Date()).getTime();   // 回首頁
+        }
+
+
+
+
+        function setStatus(txt) {
+            $("#statusLabel").text(txt);
+        }
+
+
+
+
+
+    </script>
+
+
+
+
+
+
+
+
+</body>
+</html>

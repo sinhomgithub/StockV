@@ -1,0 +1,226 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YahooStock Edit</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 1.0rem;
+        }
+
+        textarea {
+            width: 96%;
+            height: 40.0rem;
+            padding: 0.8rem;
+            /*box-sizing: border-box;*/ /* 讓 padding 不影響整體寬度 */
+        }
+    </style>
+
+    <style id="darkStyle" media="none">
+        body, textarea {
+            background-color: #000000;
+            color: #ffffff;
+        }
+        a {
+            background-color: #000000;
+            color: #ffff00;
+        }
+    </style>
+
+    <script src="Scripts/jquery-1.9.1.min.js"></script>
+    <script src="Scripts/appHelper.js?_=20261220_001"></script>
+</head>
+<body>
+    <table width="100%" border="0">
+        <tr>
+            <td style="width:1px;" valign="middle">
+                <a href="./index.html?dataSource=YahooStock" style="font-size:1.0rem;">Back</a>
+            </td>
+            <td valign="top" style="width:99%;">
+                <input type="text" id="stockIdTextBox" value="" style="width:99%;padding-top:0.5rem;padding-bottom:0.5rem;" autocomplete="off"
+                       placeholder="請輸入您要讀取的 Stock 清單, 不同 Stock 代碼請用逗號分隔. (Ex: /future/WTX&,/quote/BTC-USD)" />
+            </td>
+            <td>
+                <input type="button" value="清除" style="font-size:1.0rem; height:2.0rem;" onclick="clearButton_Click();" />
+            </td>
+            <td style="width:1.0rem;">
+                <a href="https://tw.stock.yahoo.com/" target="_blank" id="twStockLink" style="word-break: keep-all;">YahooStock</a>
+            </td>
+        </tr>
+        <tr>
+            <td></td>
+            <td>
+                <button style="font-size:1.0rem;" onclick="saveButton_Click();">儲存</button>
+                <label id="statusLabel"><font style="color:red;">ps. 異動商品清單，記得按 [儲存]  !</font></label>
+            </td>
+            <td>                
+            </td>
+        </tr>
+    </table>
+    <hr />
+    <label style="font-size:1.0rem;" >點擊以下按鈕以加入需要的商品代號:</label>
+    <div id="productDiv">
+    </div>
+
+    <br />
+
+
+    <div>
+        
+    </div>
+
+
+    <script type="text/template" id="productTemplate">
+        <button style="font-size:1.0rem;height:2.2rem;margin:0.25rem;" value="" />
+    </script>
+
+
+    <!-- 主要 Function -->
+    <script>
+
+
+
+
+        function initialForm() {
+
+            var categoryIndex = appHelper.getUrlParameter("categoryIndex");
+            if (!categoryIndex)
+                categoryIndex = 0;
+
+            var oldStockPackage = appHelper.loadStockPackage();
+            var categoryIndex = typeof (oldStockPackage.categoryIndex) == "number" ? oldStockPackage.categoryIndex : 0;
+            console.log("Initial data.");
+            console.log("categoryIndex=" + categoryIndex, oldStockPackage);
+
+
+            var category = oldStockPackage.categoryList[categoryIndex];
+            console.log(category);
+
+            $("#stockIdTextBox").val(category.yahooStockIdList.join(","));
+
+
+            renderStockList();
+        }
+
+        initialForm();
+
+        function renderStockList() {
+
+            var html = $("#productTemplate").html().trim();
+
+            var stockList = [
+                "", "台股指數",
+                "/future/WTX&", "台指期近一",
+                "/future/WTE%26", "電子期近一",
+                "/future/WTF%26", "金融期近一",                
+                "", "亞股",
+                "/quote/%5EN225", "Nikkei 225",
+                "/quote/%5EKS11", "KOSPI Composite Index",
+                "/quote/%5EHSI", "HANG SENG INDEX",
+                "/quote/000001.SS", "SSE Composite Index",
+                "", "美股期貨",
+                "/quote/YM=F", "Mini Dow Jones Indus.-$5 Dec 26",
+                "/quote/ES=F", "E-Mini S&P 500 Mar 27",
+                "/quote/NQ=F", "Nasdaq 100 Mar 27",                      
+                "/quote/RTY=F", "E-mini Russell 2000 Index Futur",
+                "", "美股",
+                "/quote/%5EDJI", "Dow Jones Industrial Average",
+                "/quote/%5EIXIC", "NASDAQ Composite",
+                "/quote/%5EGSPC", "S&P 500",
+                "/quote/%5ESOX", "PHLX Semiconductor",
+                "", "數位貨幣",
+                "/quote/BTC-USD", "Bitcoin USD",
+                "/quote/ETH-USD", "Ethereum USD",
+            ];
+
+            for (var i = 0; i < stockList.length / 2; i++) {
+                var stockId = stockList[i * 2 + 0];
+                var stockName = stockList[i * 2 + 1];
+
+                // 如果是分類
+                if (stockId == "") {
+                    var label = $("<label style=\"font-size:1.0rem;\" />");
+                    label.text(stockName);
+                    $("#productDiv").append("<br/>\r\n");
+                    $("#productDiv").append(label);
+                    $("#productDiv").append("<br/>\r\n");
+                    continue;
+                }
+
+                var o = $(html);
+                o.val(stockId);
+                o.text(stockId + " " + stockName);
+                o.click(product_Click);
+
+                $("#productDiv").append(o);
+            }
+
+        }
+
+        function clearButton_Click() {
+            $("#stockIdTextBox").val("");
+        }
+
+        function product_Click() {
+            var o = $(this);
+            var stockId = o.val();
+            var stockName = o.text();
+
+            var txt = $("#stockIdTextBox").val();   // 取出輸入盒的字串
+
+            if (txt != "" && txt.endsWith(",") == false) {
+                txt += ",";
+            }
+
+            txt += stockId;
+
+            $("#stockIdTextBox").val(txt);     // 寫回 StockId 清單
+
+            setStatus(stockName + " 已加入清單 !")
+        }
+
+
+
+        function saveButton_Click() {
+
+            var oldStockPackage = appHelper.loadStockPackage();
+            var categoryIndex = typeof (oldStockPackage.categoryIndex) == "number" ? oldStockPackage.categoryIndex : 0;
+
+            var stockItems = $("#stockIdTextBox").val().split(",");
+            var stockIdList = [];
+            for (var i = 0; i < stockItems.length; i++) {
+                var stockId = stockItems[i].trim();
+                if (stockId)
+                    stockIdList.push(stockId);
+            }
+
+            oldStockPackage.categoryList[categoryIndex].yahooStockIdList = stockIdList;
+            appHelper.saveStockPackage(oldStockPackage);
+
+            location.href = "./index.html?dataSource=YahooStock&_=" + (new Date()).getTime();   // 回首頁
+        }
+
+
+
+
+        function setStatus(txt) {
+            $("#statusLabel").text(txt);
+        }
+
+
+
+
+
+    </script>
+
+
+
+
+
+
+
+
+</body>
+</html>
