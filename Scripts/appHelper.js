@@ -1,4 +1,4 @@
-var appHelper = function appHelper() {
+﻿var appHelper = function appHelper() {
 
 
 }
@@ -565,7 +565,8 @@ appHelper.loadStockPackage = function() {
                 data: []
             }
         ],
-        categoryIndex: 0
+        categoryIndex: 0,
+        productList: []
     };
 
 
@@ -602,12 +603,12 @@ appHelper.loadStockPackage = function() {
                     yahooStockIdList: ["/future/WTX&", "/quote/BTC-USD"],
                     yahooFinanceIdList: ["TSM", "NVDA", "ANT"],
                     twExchangeIdList: ["USD/JPY"],
-                    data: []
+                    data: [],                    
                 }
             ];
-        }
-
+        }        
     } catch (e) {
+        console.error("appHelper.loadStoreage() : load failed !", e);
     }
 
     return stockPackage;
