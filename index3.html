@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StockV 3.1.0</title>
+    <title>StockV 3.2.0</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -125,12 +125,15 @@
                 <a href="schedule.html">排程通知</a>
             </td>
             <td>
+                <a href="./stock_ext.html">商品屬性</a>
+            </td>
+            <td>
                 <a href="./Help/help.html" target="_help">說明</a>
             </td>
         </tr>
     </table>
 
-    <textarea id="responseArea" readonly placeholder="輸出..."></textarea>
+    <textarea id="responseArea" placeholder="輸出..."></textarea>
     <br />
 
     <div>
@@ -222,13 +225,13 @@
                 };
                 package.categoryList.push(appendCategory);
 
-                appHelper.saveStockPackage(package);
+                
                 console.log('categorySelect_OnChange() : 新增分類成功, categoryName=' + categoryNameText, appendCategory);
 
                 categoryIndex = package.categoryList.length - 1;  // 切換到新的分類
 
                 package.categoryIndex = categoryIndex;
-                package.savedData();    // 儲存參數
+                appHelper.saveStockPackage(package);        // 儲存參數
 
 
                 renderCategory();      // Render 分類
@@ -330,10 +333,17 @@
                 return;
             }
 
+            // Options :
+            //   新增             length-5
+            //   更名 - [???]     length-4
+            //   刪除 - [???]     length-3
+            //   匯出設定         length-2
+            //   匯入設定         length-1
+            //
             // 如果挑選某個 Option
             var currentCategoryName = $('#categorySelect option:selected').text();
-            var modifyIndex = $('#categorySelect option').length - 2;
-            var deleteIndex = $('#categorySelect option').length - 1;
+            var modifyIndex = $('#categorySelect option').length - 4;
+            var deleteIndex = $('#categorySelect option').length - 3;
 
             $('#categorySelect option:eq(' + modifyIndex + ')').text('* 更名 - [' + currentCategoryName + ']');
             $('#categorySelect option:eq(' + deleteIndex + ')').text('* 刪除 - [' + currentCategoryName + ']');
@@ -410,8 +420,11 @@
 
             var package = appHelper.loadStockPackage();
             var categoryIndex = typeof (package.categoryIndex) == "number" ? package.categoryIndex : 0;
-            var category = package.categoryList[categoryIndex];   // 取得目前的 Category
+            if (categoryIndex < 0) categoryIndex = 0;
+            if (categoryIndex >= package.categoryList.length) categoryIndex = package.categoryList.length - 1;
 
+            var category = package.categoryList[categoryIndex];   // 取得目前的 Category
+            
             // TwStock
             $("#twStockTextBox").val('');
             if (category.twStockIdList && category.twStockIdList.length > 0) {
@@ -757,6 +770,8 @@
             responseArea.value = "No data, please read new data."
 
             var categoryIndex = typeof (oldStockPackage.categoryIndex) == "number" ? oldStockPackage.categoryIndex : 0;
+            if (categoryIndex < 0) categoryIndex = 0;
+            if (categoryIndex >= oldStockPackage.categoryList.length - 1) categoryIndex = oldStockPackage.categoryList.length - 1;
             var category = oldStockPackage.categoryList[categoryIndex];
 
 
@@ -899,7 +914,14 @@
             var oldStockPackage = appHelper.loadStockPackage(); // 讀取上次的儲存結果
             var categoryIndex = typeof (oldStockPackage.categoryIndex) == "number" ? oldStockPackage.categoryIndex : 0;
 
+            var productList = typeof (oldStockPackage.productList) != "undefined" ? oldStockPackage.productList : [];   // 取出別名與單位數
+
             responseArea.value = "Read Stock ... " + twStockIdList.join(",") + " " + stockQIdList.join(",") + " " + yahooStockIdList.join(",");
+
+            var currentAmount = 0;          // 目前金額
+            var previousCloseAmount = 0;    // 前一日收盤的金額
+            var previousAmount = 0;         // 上次 Polling 的金額
+
 
             fetchStockData(twStockIdList, stockQIdList, yahooStockIdList, yahooFinanceIdList, twExchangeIdList, function (error, stockData) {
                 if (error) {
@@ -912,6 +934,7 @@
 
                     var o = stockData;
 
+                    // Render 所有的 Stock
                     var str = "";
                     for (var i = 0; i < stockData.length; i++) {
                         var dataItem = stockData[i];
@@ -925,11 +948,12 @@
                         //    "previousClosePrice": 1785
                         //}
 
-                        
-
                         // 讀取上一次的 Stock 資料
                         var oldItem = null;
                         var oldData = oldStockPackage.categoryList[categoryIndex].data;
+                        oldData = typeof (oldData) != "undefined" ? oldData : [];
+
+                        var units = getUnitsByProductList(dataItem, productList);   // 取得持有數量
 
                         if (typeof (oldStockPackage) != "undefined" && oldStockPackage != null && typeof (oldStockPackage.categoryList[categoryIndex].data) != "undefined") {
 
@@ -954,7 +978,7 @@
                             }
                         }
 
-                        var stockText = StockToText(dataItem, oldItem);
+                        var stockText = StockToText(dataItem, oldItem, productList);
 
                         if ($("#simpleCheckBox").prop("checked") == false) {
                             str += stockText;
@@ -968,9 +992,22 @@
                             str += "\r\n";
                         }
 
+                        // 計算未實現損益
+                        if (units > 0) {
+                            currentAmount += dataItem.currentPrice * units;
+                            previousCloseAmount += dataItem.previousClosePrice * units;
+                            if (oldItem && oldItem.currentPrice)
+                                previousAmount += oldItem.currentPrice * units;
+                        }
                     }
-
+                                                            
                     var category = oldStockPackage.categoryList[categoryIndex];
+
+                    if (currentAmount > 0) {
+                        var unrealizedText = renderUnrealizedText(previousCloseAmount, currentAmount, previousAmount);// 未實現損益
+                        str += unrealizedText;
+                        str += "\r\n";
+                    }
 
                     if (typeof (category.lastTime) != "undefined") {
 
@@ -1000,16 +1037,75 @@
             // UP => ▲
             // DOWN => ▽
             // DRAW => －
-            // 《2330 台積電》
+            // 商品: 2330 台積電
             // 目前: 1475.000 (▲ 10.0000) (0.6849%)
             // 漲跌: ▲ 15.0000 (1.0273%)
         }
 
+        // Render 未實現損益
+        function renderUnrealizedText(previousCloseAmount, currentAmount, previousAmount) {
+
+            // 商品: 未實現損益
+            // 目前: 1475.000 (▲ 10.0000) (0.6849%)
+            // 漲跌: ▲ 15.0000 (1.0273%)
+
+            var str = "";
+
+            var todayDelta = currentAmount - previousCloseAmount;
+            var todayDeltaFlag = "－";
+            var todayDeltaPlus = "";
+            var todayDeltaPercent = 0;
+            if (todayDelta > 0.00001) {
+                todayDeltaFlag = "▲";
+                todayDeltaPlus = "+";
+            }
+
+            if (todayDelta < -0.00001) {
+                todayDeltaFlag = "▽";
+            }
+
+            if (Math.abs(previousCloseAmount) > 0.00001)
+                todayDeltaPercent = todayDelta / previousCloseAmount;
+
+            var previousDelta = 0;
+            if (previousAmount)
+                previousDelta = currentAmount - previousAmount;
+            var previousDeltaFlag = "－";
+            var previousDeltaPlus = "";
+            var previousDeltaPercent = 0;
+            
+
+            if (previousDelta > 0.00001) {
+                previousDeltaFlag = "▲";
+                previousDeltaPlus = "+";
+            }
+
+            if (previousDelta < -0.00001) {
+                previousDeltaFlag = "▽";
+            }
+
+            if (Math.abs(previousAmount) > 0.00001) {                
+                previousDeltaPercent = previousDelta / previousAmount;
+            }           
+            
+            str += "商品: 未實現損益";
+            str += "\r\n";
+            str += "目前: " + currentAmount.toLocaleString();
+            str += " (" + previousDeltaFlag + " " + previousDeltaPlus + previousDelta.toLocaleString() + ")";
+            str += " (" + (previousDeltaPercent * 100).toFixed(3) + "%)";
+            str += "\r\n";
+            str += "漲跌: " + todayDeltaFlag + " " + todayDeltaPlus + todayDelta.toLocaleString();
+            str += " (" + todayDeltaPlus + (todayDeltaPercent * 100).toFixed(3) + "%)";
+
+            return str;
+        }
 
 
 
+        // Render 單一商品行情
+        function StockToText(item, oldItem, productList) {
 
-        function StockToText(item, oldItem) {
+            productList = typeof (productList) != "undefined" ? productList : [];   // 取出別名
 
             // 避免沒有 currentPrice, previousClosePrice 造成錯誤，所以給予初始值
             if (typeof (item.currentPrice) == "undefined") item.currentPrice = 0;
@@ -1023,8 +1119,9 @@
             var txt = "";
 
             // TwStock =>
-            // 商品: 2330
-            // 商品: 2330 台積電
+            // 商品: 2330 (只有 StockId)
+            // 商品: 2330 台積電 (有 StockId 與 StockName)
+            // 商品: 台GG (有 Alias)
             if (item.dataSource == 'TwStock') {
                 // stockId => tse_2330.tw => 2330
                 var stockId = item.stockId;
@@ -1032,9 +1129,14 @@
                     stockId = stockId.split("_")[1]?.split(".")[0] ?? null;
                 }
 
-                txt += "商品: " + stockId;
-                if (item.stockName != "" && item.stockId != item.stockName)
-                    txt += " " + item.stockName;
+                var alias = getAliasByProductList(item, productList);
+                var stockName = stockId;
+                if (item.stockName)
+                    stockName = stockId + " " + item.stockName;
+                if (alias)
+                    stockName = alias;
+
+                txt += "商品: " + stockName;                
             }
 
             // StockQ =>
@@ -1046,25 +1148,44 @@
             // YahooStock =>
             // 商品: Bitcoin USD
             // 商品: https://tw.stock.yahoo.com/quote/BTC-USD
+            // 商品: 數位垃圾BTC
             if (item.dataSource == 'YahooStock') {
+                var stockName = item.stockId;
+                var alias = getAliasByProductList(item, productList);
                 if (item.stockName)
-                    txt += "商品: " + item.stockName;
-                else
-                    txt += "商品: " + item.stockId;
+                    stockName = item.stockName;
+                if (alias)
+                    stockName = alias;
+                                                       
+                txt += "商品: " + stockName;
             }
 
             // YahooFinance =>
             // 商品: TSM Taiwan Semiconductor Manufacturing Company Limited
+            // 商品: 台積電 ADR
             if (item.dataSource == 'YahooFinance') {
-                txt += "商品: " + item.stockId;
+                var stockName = item.stockId;
+                var alias = getAliasByProductList(item, productList);
                 if (item.stockName)
-                    txt += " " + item.stockName;
+                    stockName = item.stockName;
+                if (alias)
+                    stockName = alias;
+
+                txt += "商品: " + stockName;
             }
 
             // TwExchange =>
             // 商品: USD/TWD
+            // 商品: 美元/台幣
             if (item.dataSource == 'TwExchange') {
-                txt += "商品: " + item.stockId;
+                var stockName = item.stockId;
+                var alias = getAliasByProductList(item, productList);
+                if (item.stockName)
+                    stockName = item.stockName;
+                if (alias)
+                    stockName = alias;
+
+                txt += "商品: " + stockName;
             }
 
 
@@ -1144,7 +1265,7 @@
                         simpleStockId = parsedUrl.pathname;
                     } catch (ex) {
                         console.log('parse yahooStock failed ! url:' + simpleStockId + '\r\n' + ex);
-                    }
+                    }                    
                 }
 
                 txt = simpleStockId + ": ";
@@ -1157,6 +1278,27 @@
 
             return txt;
         }
+
+        // 取得商品的名稱
+        function getAliasByProductList(item, productList) {            
+            var product = productList.find((x) => x.dataSource == item.dataSource && x.stockId == item.stockId);
+
+            var alias = '';
+            if (product && product.alias)
+                alias = product.alias;
+
+            return alias;
+        }
+
+        // 取得商品的持有單位數
+        function getUnitsByProductList(item, productList) {
+            var units = 0;
+            var product = productList.find((x) => x.dataSource == item.dataSource && x.stockId == item.stockId);
+            if (product && product.units)
+                units = product.units;
+            return units;
+        }
+
 
 
     </script>

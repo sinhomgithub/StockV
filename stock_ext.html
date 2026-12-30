@@ -1,0 +1,279 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商品屬性</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 1.0rem;
+        }
+
+        textarea {
+            width: 96%;
+            height: 40.0rem;
+            padding: 0.8rem;
+            /*box-sizing: border-box;*/ /* 讓 padding 不影響整體寬度 */
+        }
+    </style>
+
+    <style id="darkStyle" media="none">
+        body, textarea {
+            background-color: #000000;
+            color: #ffffff;
+        }
+        a {
+            background-color: #000000;
+            color: #ffff00;
+        }
+    </style>
+
+    <script src="Scripts/jquery-1.9.1.min.js"></script>
+    <script src="Scripts/appHelper.js?_=20261220_001"></script>
+</head>
+<body>    
+    <table width="100%" border="0">
+        <tr>
+            <td style="width:1px;" valign="middle">
+                <a href="./index.html" style="font-size:1.0rem;">Back</a>
+            </td>
+            <td>
+                <button style="font-size:1.0rem;" onclick="saveButton_Click();">儲存</button>
+                <label id="statusLabel"><font style="color:red;">ps. 修改後記得按 [儲存]  !</font></label>
+            </td>
+        </tr>
+    </table>
+    <div>
+        <label>維護經常使用商品的別名與持有數量</label><br />
+        <label style="color:#3333FF;">
+            持有數量大於 0 時, 將會使用 [價格] * [數量]，計算擁有資產的淨值。<br />
+            例如: 持有 2 張 [台積電] 則輸入 2000，其他美元資產可輸入 [單位數] * 33 的值，匯率變更的話請重新輸入。<br/>
+            如果全部都是美元資產，則不須換算，淨值計算出來就當作是 USD。
+        </label>
+    </div>
+    <hr />
+    <table id="productTable" border="1">
+        <thead>
+            <tr>
+                <th></th>
+                <th>資料來源</th>
+                <th>商品代碼</th>
+                <th>商品名稱</th>
+                <th>別名</th>
+                <th>持有數量</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+
+
+
+    <script type="text/template" id="productTemplate">
+        <tr>
+            <td>
+                <button style="font-size:1.0rem;" onclick="deleteButton_Click(this);">刪除</button>
+            </td>
+            <td class="FIELD_DATASOURCE"></td>
+            <td class="FIELD_STOCKID"></td>
+            <td class="FIELD_STOCKNAME"></td>
+            <td class="FIELD_ALIAS">
+                <input type="text" class="INPUT_ALIAS" style="width:15.0rem;font-size:1.0rem;" />
+            </td>
+            <td class="FIELD_UNITS">
+                <input type="text" class="INPUT_UNITS" style="width: 8.0rem; font-size: 1.0rem;text-align:right;" inputmode="decimal" pattern="^\d+(\.\d+)?$" />
+            </td>
+        </tr>
+    </script>
+
+
+    <!-- 主要 Function -->
+    <script>
+
+
+
+
+        function initialForm() {
+
+
+
+
+
+
+            renderProductList();
+        }
+
+        initialForm();
+
+        function renderProductList() {
+
+
+            // 取出所有 category 的 data 的 stockList (每一種 stock 只有一筆)
+            // 取出 package.productList
+            // 使用 stockList Render UI
+            // 沒有跟 stockList 吻合的 prdocutList 資料最後也要列出來，但是使用灰色
+
+            // productList: [
+            //    { dataSource: "TwStock", stockId: "0050", stockName: "元大台灣50", alias: "台灣五十", units: 1000 },
+            //    { dataSource: "TwStock", stockId: "2330", stockName: "台積電", alias: "", units: 100 }
+            // ]
+
+            var package = appHelper.loadStockPackage();
+
+            console.log("page package", package);
+
+
+            var productList = [];
+            if (typeof (package.productList) != "undefined")
+                productList = package.productList;
+
+            productList.forEach((x) => x.isMatch = false);  // 將 isMatch 全部清除
+
+
+
+            for (var i = 0; i < package.categoryList.length; i++) {
+                var category = package.categoryList[i];
+                var data = typeof (category.data) != "undefined" ? category.data : [];
+
+                console.log(category.categoryName, data);
+                for (var j = 0; j < data.length; j++) {
+                    var cache = data[j];
+
+                    var product = productList.find((x) => x.dataSource == cache.dataSource && x.stockId == cache.stockId);
+
+                    if (product) {
+                        // 如果 productList 有找到 cache
+                        product.stockName = cache.stockName;    // 使用 cache 的 stockName (因為是最新的)
+                        product.isMatch = true;
+                    }
+                    else {
+                        // 如果 cache 不存在則新增
+                        productList.push({
+                            dataSource: cache.dataSource,
+                            stockId: cache.stockId,
+                            stockName: cache.stockName,
+                            alias: "",
+                            units: 0,
+                            isMatch: true
+                        });
+                    }
+                }
+            }
+
+            console.log(productList);
+
+
+            // Sort Order by dataSource ASC, stockId ASC
+            productList.sort(function (a, b) {
+                if (a.dataSource > b.dataSource) {
+                    return 1;
+                }
+                if (a.dataSource < b.dataSource) {
+                    return -1;
+                }
+
+                if (a.stockId > b.stockId) {
+                    return 1;
+                }
+                if (a.stockId < b.stockId)
+                    return -1;
+
+                return 0;
+            });
+
+            for (var i = 0; i < productList.length; i++) {
+                var product = productList[i];
+
+
+                var html = $("#productTemplate").html().trim();
+                var tr = $(html);
+
+                var units = product.units ? product.units : "";
+
+                tr.find(".FIELD_DATASOURCE").text(product.dataSource);
+                tr.find(".FIELD_STOCKID").text(product.stockId);
+                tr.find(".FIELD_STOCKNAME").text(product.stockName);
+                tr.find(".INPUT_ALIAS").val(product.alias);
+                tr.find(".INPUT_UNITS").val(units);
+
+                if (product.isMatch == false) {
+                    tr.css("background", "#E0E0E0");
+                }
+
+                $("#productTable tbody").append(tr);
+            }
+
+        }
+
+
+        function deleteButton_Click(button) {
+            var tr = $(button).closest("tr");
+            tr.remove();
+        }
+
+
+        function saveButton_Click() {
+
+            var package = appHelper.loadStockPackage();
+
+            // 重建 productList
+            var productList = [];
+
+            var tbody = $("#productTable tbody");
+
+            var trs = tbody.find("tr");
+            for (var i = 0; i < trs.length; i++) {
+                var tr = trs.eq(i);
+
+                var dataSource = tr.find(".FIELD_DATASOURCE").text();
+                var stockId = tr.find(".FIELD_STOCKID").text();
+                var stockName = tr.find(".FIELD_STOCKNAME").text();
+                var alias = tr.find(".INPUT_ALIAS").val();
+                var units = tr.find(".INPUT_UNITS").val();
+
+                var unitsNum = 0;
+                try {
+                    unitsNum = parseFloat(units);
+                }
+                catch (e) { }
+
+                var product = {
+                    dataSource: dataSource,
+                    stockId: stockId,
+                    stockName: stockName,
+                    alias: alias,
+                    units: unitsNum
+                };
+
+                productList.push(product);
+            }
+
+            package.productList = productList;
+            appHelper.saveStockPackage(package);
+
+            location.href = "./index.html?_=" + (new Date()).getTime();   // 回首頁
+        }
+
+
+
+
+        function setStatus(txt) {
+            $("#statusLabel").text(txt);
+        }
+
+
+
+
+
+    </script>
+
+
+
+
+
+
+
+
+</body>
+</html>
