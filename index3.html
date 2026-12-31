@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StockV 3.2.0</title>
+    <title>StockV 3.2.1</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -30,7 +30,7 @@
     </style>
 
     <script src="Scripts/jquery-1.9.1.min.js"></script>
-    <script src="Scripts/appHelper.js?_=20261220_001"></script>
+    <script src="Scripts/appHelper.js?_=20261231_001"></script>
 </head>
 <body>
     <table width="100%" border="0">
@@ -133,7 +133,11 @@
         </tr>
     </table>
 
-    <textarea id="responseArea" placeholder="輸出..."></textarea>
+    <textarea id="responseArea" placeholder="輸出..." 
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="off"
+            autocomplete="off"></textarea>
     <br />
 
     <div>
@@ -216,11 +220,11 @@
                 // 設定初始狀態
                 var appendCategory = {
                     categoryName: categoryNameText,
-                    twStockIdList: ["t00", "0050", "00631L", "00713"],
-                    stockQIdList: ["黃金"],
-                    yahooStockIdList: ["/future/WTX&", "/quote/BTC-USD"],
-                    yahooFinanceIdList: ["TSM", "NVDA", "ANT"],
-                    twExchangeIdList: ["USD/JPY"],
+                    twStockIdList: ["t00", "2330", "0050"],
+                    stockQIdList: [],
+                    yahooStockIdList: ["/future/WTX&"],
+                    yahooFinanceIdList: [],
+                    twExchangeIdList: [],
                     data: []
                 };
                 package.categoryList.push(appendCategory);
@@ -286,8 +290,10 @@
 
                 package.categoryList.splice(categoryIndex, 1);        // 刪除目前選取的分類
 
+                
                 if (categoryIndex >= package.categoryList.length)
                     categoryIndex = package.categoryList.length - 1;
+                package.categoryIndex = categoryIndex;              // 修正 categoryIndex
 
                 appHelper.saveStockPackage(package);
                 console.log('categorySelect_OnChange() : 分類刪除成功, categoryName=' + oldCategoryName);
@@ -913,6 +919,8 @@
 
             var oldStockPackage = appHelper.loadStockPackage(); // 讀取上次的儲存結果
             var categoryIndex = typeof (oldStockPackage.categoryIndex) == "number" ? oldStockPackage.categoryIndex : 0;
+            if (categoryIndex < 0) categoryIndex = 0;
+            if (categoryIndex >= oldStockPackage.categoryList.length) categoryIndex = oldStockPackage.categoryList.length - 1;
 
             var productList = typeof (oldStockPackage.productList) != "undefined" ? oldStockPackage.productList : [];   // 取出別名與單位數
 
