@@ -557,11 +557,11 @@ appHelper.loadStockPackage = function() {
         categoryList: [
             {
                 categoryName: "我的商品",
-                twStockIdList: ["t00", "0050", "00631L", "00713"],
-                stockQIdList: ["黃金"],
-                yahooStockIdList: ["/future/WTX&", "/quote/BTC-USD"],
-                yahooFinanceIdList: ["TSM", "NVDA", "ANT"],
-                twExchangeIdList: ["USD/JPY"],
+                twStockIdList: ["t00", "2330", "0050"],
+                stockQIdList: [],
+                yahooStockIdList: ["/future/WTX&"],
+                yahooFinanceIdList: [],
+                twExchangeIdList: [],
                 data: []
             }
         ],
@@ -598,12 +598,12 @@ appHelper.loadStockPackage = function() {
             stockPackage.categoryList = [
                 {
                     categoryName: "我的商品",
-                    twStockIdList: ["t00", "0050", "00631L", "00713"],
-                    stockQIdList: ["黃金"],
-                    yahooStockIdList: ["/future/WTX&", "/quote/BTC-USD"],
-                    yahooFinanceIdList: ["TSM", "NVDA", "ANT"],
-                    twExchangeIdList: ["USD/JPY"],
-                    data: [],                    
+                    twStockIdList: ["t00", "2330", "0050"],
+                    stockQIdList: [],
+                    yahooStockIdList: ["/future/WTX&"],
+                    yahooFinanceIdList: [],
+                    twExchangeIdList: [],
+                    data: []
                 }
             ];
         }        
